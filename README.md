@@ -116,6 +116,56 @@ files.download(f"results/{ttl_file}")
 
 Colab runs on Google's servers, so do not use real patient notes there.
 
+### Extract the incomplete triples
+
+Some links lead out of the subsets: to a term elsewhere, to an ontology that is not loaded, or to a gene. This
+finds every relation that the terms in the text have, follows them, and keeps the links that are not complete.
+It needs the `pipeline` from above:
+
+```python
+text = """
+The patient has heart failure, cystic fibrosis and influenza.
+The patient denies chest pain.
+"""
+
+# Bookkeeping, not relationships. excluded_subClassOf even means "is not a kind of".
+skip = {"excluded_subClassOf", "curated_content_resource", "should_conform_to", "seeAlso", "dc-contributor"}
+
+first = pipeline.run(text)
+relations = sorted(
+    {
+        relation
+        for subset in first.subsets.values()
+        for seed in subset.seeds
+        for relation, _ in subset.ontology.terms[seed].relations
+        if relation not in skip
+    }
+)
+
+result = pipeline.run(text, lateral_relations=relations)
+triples = result.triples
+incomplete = triples[triples.status != "complete"].drop_duplicates(["subject", "predicate", "object"])
+incomplete[["subject_label", "predicate", "object", "object_label", "status", "object_replacement"]]
+```
+
+Download all the triples, and the incomplete ones:
+
+```python
+from google.colab import files
+
+result.to_dir("results")
+incomplete.to_csv("incomplete_triples.csv", index=False)
+files.download("results/triples.csv")
+files.download("incomplete_triples.csv")
+```
+
+[Sideways links](#sideways-links) explains each `status`. If `lateral_relations` is an unexpected argument, Colab
+has an older copy: run the line below, then choose **Runtime → Restart session**.
+
+```
+!pip install -q --force-reinstall --no-deps "ontoslice @ git+https://github.com/moghbaie/ontoslice.git"
+```
+
 ## Available ontologies
 
 These are ready to use through the built-in configs:
