@@ -45,7 +45,10 @@ class BranchIndex:
 
     def __init__(self, onto: Ontology, entity: EntityType) -> None:
         self.onto = onto
-        self.members = onto.descendants(entity.roots) - set(entity.roots)
+        if entity.roots:
+            self.members = onto.descendants(entity.roots) - set(entity.roots)
+        else:  # a top term without children is a term like any other, not a category
+            self.members = onto.own_terms() - {t for t in onto.tops() if onto.children.get(t)}
         if entity.exclude:
             self.members -= onto.descendants(entity.exclude)
         self.names: dict[str, list[Name]] = {}

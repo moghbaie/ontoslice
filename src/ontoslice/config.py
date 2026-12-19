@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal
 import yaml
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from .catalog import expand
 from .errors import ConfigError
 
 CURIE = re.compile(r"^[A-Za-z][\w.-]*:[\w.-]+$")
@@ -51,10 +52,13 @@ class OntologySource(_Model):
 
 
 class EntityType(_Model):
-    """Maps an extractor label to the ontology branch that is searched for it."""
+    """Maps an extractor label to the ontology branch that is searched for it.
+
+    Without `roots`, all of the ontology's own terms are searched (not those it imports).
+    """
 
     ontology: str
-    roots: list[TermId] = Field(min_length=1)
+    roots: list[TermId] = []
     exclude: list[TermId] = []
 
 
@@ -140,9 +144,9 @@ class ContextConfig(_Model):
 
 
 class Lateral(_Model):
-    """Sideways links from the terms in the text. Off while `relations` is empty."""
+    """Sideways links from the terms in the text. Off with `relations: none`."""
 
-    relations: list[str] = []  # relation IDs or names: an allow-list
+    relations: Literal["all", "none"] | list[str] = "all"  # or a list of relation IDs or names
     depth: int = Field(default=1, ge=1)
     complete: Literal["none", "label", "ancestors"] = "label"
     keep_incomplete: bool = True
@@ -150,13 +154,15 @@ class Lateral(_Model):
 
     @model_validator(mode="after")
     def _not_is_a(self) -> Lateral:
-        if {"is_a", "subClassOf"} & set(self.relations):
+        if not isinstance(self.relations, str) and {"is_a", "subClassOf"} & set(self.relations):
             raise ValueError("is_a forms the branches; it cannot be a lateral relation")
         return self
 
 
 class Config(_Model):
     name: str
+    categories: list[str] = []  # OBO Foundry categories whose ontologies are all added
+    add: list[str] = []  # single OBO Foundry ontologies to add, by ID
     ontologies: dict[str, OntologySource] = Field(min_length=1)
     entity_types: dict[str, EntityType] = Field(min_length=1)
     branches: dict[str, BranchRule] = {}
@@ -169,6 +175,13 @@ class Config(_Model):
     linking: Linking = Linking()
     context: ContextConfig = ContextConfig()
     abbreviations: str | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _expand(cls, data: Any) -> Any:
+        if isinstance(data, dict) and (data.get("categories") or data.get("add")):
+            return expand(data)
+        return data
 
     @model_validator(mode="after")
     def _cross_references(self) -> Config:
@@ -207,25 +220,60 @@ def find_resource(value: str, base: Path, *builtin_parts: str) -> Path:
     raise ConfigError(f"file not found: {value}")
 
 
-def load_config(source: str | Path | dict[str, Any]) -> Config:
-    """Load a config from a path, a built-in name (`clinical`, `clinical.yaml`) or a dict."""
+def load_config(
+    source: str | Path | dict[str, Any] | None = None,
+    *,
+    categories: list[str] | None = None,
+    add: list[str] | None = None,
+) -> Config:
+    """Load a config from a path, a built-in name (`clinical`, `clinical.yaml`) or a dict.
+
+    `categories` (such as "health") and `add` (such as "cl") bring in more OBO Foundry ontologies,
+    on top of the config or, without one, on their own.
+    """
+    if source is None:
+        if not (categories or add):
+            raise ConfigError("give a config, or the categories or ontologies to use")
+        source = {"name": "custom"}
+    data, base, where = _read(source)
+    seen: set[str] = set()
+    while parent := data.get("extends"):
+        if parent in seen:
+            raise ConfigError(f"{where}: `extends` goes round in a circle")
+        seen.add(parent)
+        path = base / str(parent)
+        above, base, _ = _read(path if path.is_file() else parent)
+        data = {**above, **{k: v for k, v in data.items() if k != "extends"}}
+        if "extends" in above:
+            data["extends"] = above["extends"]
+    for key, extra in (("categories", categories), ("add", add)):
+        if extra:
+            data = {**data, key: [*(data.get(key) or []), *extra]}
+    if not data.get("ontologies"):
+        # Only whole ontologies, which have no labels that GLiNER could look for.
+        data = {"extraction": {"mode": "dictionary"}, **data}
+    return _build(data, base, where)
+
+
+def _read(source: str | Path | dict[str, Any]) -> tuple[dict[str, Any], Path, str]:
+    """(contents, folder that file names in it are relative to, name for error messages)"""
     if isinstance(source, dict):
-        data, base, where = source, Path.cwd(), "config"
-    else:
-        path = Path(source)
-        if not path.is_file():
-            path = builtin(f"{Path(source).stem}.yaml")
-            if len(Path(source).parts) > 1 or not path.is_file():
-                raise ConfigError(
-                    f"config not found: {source} (built-in configs: {', '.join(builtin_names())})"
-                )
-        try:
-            data = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except yaml.YAMLError as e:
-            raise ConfigError(f"{path}: not valid YAML: {e}") from e
-        base, where = path.parent, str(path)
-        if not isinstance(data, dict):
-            raise ConfigError(f"{path}: expected a mapping at the top level")
+        return source, Path.cwd(), "config"
+    path = Path(source)
+    if not path.is_file():
+        path = builtin(f"{Path(source).stem}.yaml")
+        if len(Path(source).parts) > 1 or not path.is_file():
+            raise ConfigError(f"config not found: {source} (built-in configs: {', '.join(builtin_names())})")
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        raise ConfigError(f"{path}: not valid YAML: {e}") from e
+    if not isinstance(data, dict):
+        raise ConfigError(f"{path}: expected a mapping at the top level")
+    return data, path.parent, str(path)
+
+
+def _build(data: dict[str, Any], base: Path, where: str) -> Config:
     try:
         config = Config.model_validate(data)
     except ValidationError as e:

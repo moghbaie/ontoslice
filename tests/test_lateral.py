@@ -19,8 +19,16 @@ def by_object(result):
     return {r.object: r for r in lateral(result).itertuples()}
 
 
-def test_off_by_default_and_branches_never_change(pipeline, note):
-    plain = pipeline.run(note).triples
+def test_on_by_default_without_bookkeeping(pipeline):
+    rows = by_object(pipeline.from_ids([HF]))
+    assert len(rows) == 9
+    assert rows["UBERON:0000948"].predicate_label == "disease has location"
+    assert "MONDO:7770006" not in rows  # excluded_subClassOf: heart failure is NOT one of these
+
+
+def test_branches_never_change(pipeline, note):
+    plain = pipeline.run(note, lateral_relations=[]).triples
+    assert plain.equals(pipeline.run(note, lateral_relations="none").triples)
     assert set(plain.scope) == {"branch"}
     assert set(plain.status) == {"complete"}
     with_links = pipeline.run(note, lateral_relations=ALL, complete_lateral="ancestors").triples
@@ -82,6 +90,16 @@ def test_depth_and_ancestors(pipeline):
     assert set(up.subsets) == {"mondo"}  # the heart did not become a branch of the text
     bare = lateral(pipeline.from_ids([HF], lateral_relations=relations, complete_lateral="none"))
     assert list(bare.object_label) == [""]
+
+
+def test_home_prefix_is_the_registered_one(tmp_path):
+    from ontoslice.config import OntologySource
+    from ontoslice.ontologies.download import load_ontology
+
+    path = tmp_path / "cl.obo"  # like the real file, it holds more GO terms than CL terms
+    terms = ["CL:1", "GO:1", "GO:2"]
+    path.write_text("".join(f"[Term]\nid: {t}\nname: n{i}\n\n" for i, t in enumerate(terms)))
+    assert load_ontology("cl", OntologySource(path=path)).prefix == "CL"
 
 
 def test_hops_in_the_branch(pipeline):

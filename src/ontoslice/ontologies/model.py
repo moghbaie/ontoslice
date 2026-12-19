@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from ..errors import ConfigError
+
+_IDENTIFIERS = re.compile(r"^https?://identifiers\.org/([^/:]+)[/:]")
+
+
+def prefix_of(term_id: str) -> str:
+    """`HP:0002094` -> `HP`; empty for an ID that is a web address."""
+    if match := _IDENTIFIERS.match(term_id):
+        return match[1].upper()
+    return "" if "://" in term_id or ":" not in term_id else term_id.split(":")[0]
 
 
 @dataclass(slots=True)
@@ -33,6 +44,7 @@ class Ontology:
     alt_ids: dict[str, str] = field(default_factory=dict)
     path: str = ""
     sha256: str = ""
+    prefix: str = ""  # of the ontology's own terms; files also bundle terms from elsewhere
     relation_names: dict[str, str] = field(default_factory=dict)  # relation ID -> readable name
 
     def __post_init__(self) -> None:
@@ -40,6 +52,22 @@ class Ontology:
         for term in self.terms.values():
             for parent in term.parents:
                 self.children.setdefault(parent, []).append(term.id)
+
+    def set_prefix(self, registered: str) -> None:
+        """Use the registered prefix if the file has it, else the most common one. Frequency alone
+        misleads: cl.obo holds more GO terms than CL terms."""
+        counts = Counter(prefix_of(t.id) for t in self.terms.values() if not t.obsolete)
+        match = [p for p in counts if registered and p.lower() == registered.lower()]
+        self.prefix = match[0] if match else max(counts, key=lambda p: (counts[p], p), default="")
+
+    def own_terms(self) -> set[str]:
+        """The live terms this ontology defines itself."""
+        return {t.id for t in self.terms.values() if not t.obsolete and prefix_of(t.id) == self.prefix}
+
+    def tops(self) -> list[str]:
+        """Its own terms that are not below another one of its own."""
+        own = self.own_terms()
+        return sorted(t for t in own if not own.intersection(self.terms[t].parents))
 
     def name(self, term_id: str) -> str:
         term = self.terms.get(term_id)

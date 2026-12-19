@@ -8,8 +8,6 @@ incomplete triple is kept and marked instead of dropped.
 from __future__ import annotations
 
 import re
-from collections import Counter
-from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 
@@ -17,7 +15,7 @@ from rapidfuzz import process
 
 from ..config import Lateral, builtin
 from ..errors import ConfigError
-from ..ontologies.model import Ontology
+from ..ontologies.model import Ontology, prefix_of
 from ..ontologies.obo import RELATION_ALIASES
 from .build import Branch, Subset
 
@@ -30,12 +28,11 @@ MISSING = "object_missing"
 INCOMPLETE = {NOT_LOADED, EXTERNAL, OBSOLETE, MISSING}
 
 DIRECTIONS = {"is_a": "up", "part_of": "up", "has_part": "down"}
-# Bookkeeping that is written as relations in some files.
+# Bookkeeping written as relations in some files. excluded_subClassOf even means "is not a kind of".
 METADATA = {
     "curated_content_resource", "excluded_subclassof", "dc_contributor", "seealso", "should_conform_to",
     "implements_design_pattern", "source_atlas", "fma_set_term",
 }  # fmt: skip
-_IDENTIFIERS = re.compile(r"^https?://identifiers\.org/([^/:]+)[/:]")
 
 
 @dataclass(frozen=True)
@@ -58,30 +55,16 @@ def known_prefixes() -> frozenset[str]:
     return frozenset(builtin("obo_prefixes.txt").read_text(encoding="utf-8").split())
 
 
-def prefix_of(term_id: str) -> str:
-    if match := _IDENTIFIERS.match(term_id):
-        return match[1].upper()
-    return "" if "://" in term_id or ":" not in term_id else term_id.split(":")[0]
-
-
 def _plain(relation: str) -> str:
     return re.sub(r"[\W_]+", "_", RELATION_ALIASES.get(relation, relation).lower())
 
 
 class LateralFinder:
-    def __init__(self, options: Lateral, ontologies: dict[str, Ontology], roots: Iterable[str]) -> None:
+    def __init__(self, options: Lateral, ontologies: dict[str, Ontology]) -> None:
         self.options = options
         self.ontologies = ontologies
-        self.homes: dict[str, Ontology] = {}  # prefix -> the loaded ontology that defines it
-        for onto in ontologies.values():
-            # Files bundle terms imported from elsewhere; the most common prefix is the file's own.
-            counts = Counter(prefix_of(t) for t in onto.terms)
-            own = {counts.most_common(1)[0][0]}
-            own |= {
-                prefix_of(r) for r in roots if r in onto.terms and counts[prefix_of(r)] > len(onto.terms) / 4
-            }
-            for prefix in own:
-                self.homes.setdefault(prefix, onto)
+        # Prefix -> the loaded ontology that defines it.
+        self.homes = {o.prefix: o for o in reversed(ontologies.values()) if o.prefix}
         self.relations = self._match_relations()
         directions = {_plain(k): v for k, v in {**DIRECTIONS, **options.directions}.items()}
         self.directions = directions
@@ -92,6 +75,10 @@ class LateralFinder:
             key: {r for t in onto.terms.values() if not t.obsolete for r, _ in t.relations}
             for key, onto in self.ontologies.items()
         }
+        if self.options.relations == "all":
+            return {
+                key: {r for r in relations if not self._metadata(key, r)} for key, relations in used.items()
+            }
         matched: dict[str, set[str]] = {key: set() for key in used}
         for wanted in self.options.relations:
             found = False
@@ -111,6 +98,10 @@ class LateralFinder:
                 hint = f"; the closest are: {', '.join(close)}" if close else ""
                 raise ConfigError(f"no loaded ontology uses the lateral relation {wanted!r}{hint}")
         return matched
+
+    def _metadata(self, key: str, relation: str) -> bool:
+        name = self.ontologies[key].relation_names.get(relation, relation)
+        return bool({_plain(relation), _plain(name)} & METADATA)
 
     def direction(self, source: Ontology, relation: str) -> str:
         name = source.relation_names.get(relation, relation)
@@ -185,13 +176,11 @@ class LateralFinder:
         return sorted(found.values(), key=lambda e: (e.hop, e.subject, e.predicate, e.object))
 
 
-def add_lateral(
-    subsets: dict[str, Subset], ontologies: dict[str, Ontology], options: Lateral, roots: Iterable[str]
-) -> None:
+def add_lateral(subsets: dict[str, Subset], ontologies: dict[str, Ontology], options: Lateral) -> None:
     """Fill in `lateral` on every branch."""
-    if not options.relations:
+    if not subsets or not options.relations or options.relations == "none":
         return
-    finder = LateralFinder(options, ontologies, roots)
+    finder = LateralFinder(options, ontologies)
     inside = {t for s in subsets.values() for t in s.terms}
     for subset in subsets.values():
         for branch in subset.branches:

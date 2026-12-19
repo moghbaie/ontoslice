@@ -13,6 +13,7 @@ import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
 
+from ..catalog import catalog
 from ..config import OntologySource
 from ..errors import ConfigError, DownloadError
 from .model import Ontology
@@ -125,6 +126,8 @@ def load_ontology(key: str, source: OntologySource, refresh: bool = False) -> On
         onto = parse_owl(path, key)
     if not onto.terms:
         raise ConfigError(f"{path} contains no ontology terms")
+    item = catalog().get(source.id or key)
+    onto.set_prefix(item.prefix if item else source.id or key)
     with path.open("rb") as f:
         onto.sha256 = hashlib.file_digest(f, "sha256").hexdigest()
     return onto

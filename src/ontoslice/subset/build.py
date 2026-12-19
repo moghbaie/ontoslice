@@ -129,19 +129,25 @@ def split(
 ) -> list[Branch]:
     """Branches for one ontology. Every seed ends up in at least one branch."""
     branches: list[Branch] = []
+    above = onto.ancestors(seeds, relations)  # whole ontologies can have very many roots
     if rule.systems:
         linked = tuple(dict.fromkeys((*relations, "part_of")))
         made = (_make(onto, s, seeds, linked, levels, "system") for s in rule.systems)
         branches += [b for b in made if b]
     if rule.split_at or not rule.systems:
         split_nodes = rule.split_at or entity_roots
-        roots = dict.fromkeys(c for node in split_nodes for c in sorted(onto.children.get(node, ())))
+        roots = dict.fromkeys(
+            c for node in split_nodes for c in sorted(onto.children.get(node, ())) if c in above
+        )
         # A root that is itself a split node has already been divided further.
         for root in (r for r in roots if r not in split_nodes):
             if branch := _make(onto, root, seeds, relations, levels, "split"):
                 branches.append(branch)
     left = seeds - {s for b in branches for s in b.seeds}
-    for root in [*entity_roots, *sorted(left)]:  # the last resort is the seed on its own
+    for root in [
+        *(r for r in entity_roots if r in above),
+        *sorted(left),
+    ]:  # the last resort is the seed on its own
         if not left:
             break
         if branch := _make(onto, root, left, relations, levels, "other"):

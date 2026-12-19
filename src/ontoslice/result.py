@@ -10,9 +10,9 @@ from rdflib import Graph
 
 from .config import Config
 from .extract.mention import Mention
-from .ontologies.model import Ontology
+from .ontologies.model import Ontology, prefix_of
 from .subset.build import Branch, Subset
-from .subset.lateral import COMPLETE, prefix_of
+from .subset.lateral import COMPLETE
 from .validate.shacl import ValidationReport, validate_graph
 
 MENTION_COLUMNS = [
@@ -23,10 +23,14 @@ BRANCH_COLUMNS = [
     "ontology", "branch_root", "root_name", "kind", "seed_count", "term_count", "parent_count", "seeds",
 ]  # fmt: skip
 TRIPLE_COLUMNS = [
-    "ontology", "branch_root", "subject", "subject_label", "subject_role", "predicate", "object",
-    "object_label", "object_role", "scope", "status", "direction", "hop", "object_prefix",
+    "ontology", "branch_root", "subject", "subject_label", "subject_role", "predicate", "predicate_label",
+    "object", "object_label", "object_role", "scope", "status", "direction", "hop", "object_prefix",
     "object_replacement",
 ]  # fmt: skip
+
+
+def _readable(relation: str) -> str:
+    return relation.replace("_", " ")
 
 
 class Result:
@@ -86,14 +90,15 @@ class Result:
         Rows with scope "branch" form the hierarchy; "lateral" rows are the sideways links.
         """
         rows: list[list[object]] = []
+        names = {k: o.relation_names for k, o in self.ontologies.items()}
         seeds = {t for s in self.subsets.values() for t in s.seeds}
         for b in self.branches:
             name = self.ontologies[b.ontology].name
             hops = b.hops()
             for s, p, o in b.edges:
                 rows.append(
-                    [b.ontology, b.root_id, s, name(s), b.roles[s], p, o, name(o), b.roles[o], "branch",
-                     COMPLETE, "up", hops[s] + 1, prefix_of(o), ""]
+                    [b.ontology, b.root_id, s, name(s), b.roles[s], p, _readable(p), o, name(o), b.roles[o],
+                     "branch", COMPLETE, "up", hops[s] + 1, prefix_of(o), ""]
                 )  # fmt: skip
             for e in b.lateral:
                 # A term of the text stays a "seed" where it is linked to from another branch.
@@ -101,7 +106,8 @@ class Result:
                     b.roles.get(t, "seed" if t in seeds else "outside") for t in (e.subject, e.object)
                 )
                 rows.append(
-                    [e.ontology, b.root_id, e.subject, e.subject_label, subject_role, e.predicate, e.object,
+                    [e.ontology, b.root_id, e.subject, e.subject_label, subject_role, e.predicate,
+                     _readable(names[e.ontology].get(e.predicate, e.predicate)), e.object,
                      e.object_label, object_role, "lateral", e.status, e.direction, e.hop,
                      prefix_of(e.object), e.replacement]
                 )  # fmt: skip

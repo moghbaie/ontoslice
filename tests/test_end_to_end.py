@@ -241,6 +241,8 @@ def test_subset_command(tmp_path):
     assert done.exit_code == 0, done.output
     assert "3 branches in 2 ontologies" in done.output
     assert cli.invoke(app, ["validate", str(tmp_path / "o")]).exit_code == 0
+    shown = cli.invoke(app, ["explain", str(tmp_path / "o"), "--term", "HP:0002094"])
+    assert "one of the term IDs" in shown.output
 
 
 @pytest.mark.parametrize(

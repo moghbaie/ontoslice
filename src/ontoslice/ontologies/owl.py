@@ -6,6 +6,7 @@ Meant for small and medium ontologies. For large ones, convert to OBO first
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 from rdflib import OWL, RDF, RDFS, Graph, Literal, Namespace, URIRef
@@ -27,7 +28,14 @@ SCOPES = {
 
 def parse_owl(path: Path, key: str) -> Ontology:
     g = Graph()
-    g.parse(path, format=guess_format(str(path)) or "xml")
+    # rdflib logs a traceback for every badly written date or number, which do not matter here.
+    noisy = logging.getLogger("rdflib.term")
+    level = noisy.level
+    noisy.setLevel(logging.ERROR)
+    try:
+        g.parse(path, format=guess_format(str(path)) or "xml")
+    finally:
+        noisy.setLevel(level)
     version = "unversioned"
     for onto in g.subjects(RDF.type, OWL.Ontology):
         found = g.value(onto, OWL.versionIRI) or g.value(onto, OWL.versionInfo)

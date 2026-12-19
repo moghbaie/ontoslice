@@ -11,21 +11,26 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+import yaml
 
 from . import __version__
-from .config import load_config
+from .catalog import ask, catalog, members
+from .config import Config, load_config
 from .errors import ConfigError, OntosliceError
 from .export.folder import validate_folder
 from .ontologies.download import load_ontology
 from .pipeline import Pipeline
-from .registry import load_registry
 from .result import Result
 from .validate.shacl import ValidationReport
 
 app = typer.Typer(help="Find the parts of standard ontologies that a text uses.", no_args_is_help=True)
 ConfigOption = Annotated[
-    str, typer.Option("--config", "-c", help="YAML file, or a built-in name: clinical, …")
+    str | None, typer.Option("--config", "-c", help="YAML file, or a built-in name: clinical, …")
 ]
+CategoryOption = Annotated[
+    str | None, typer.Option("--category", help="Add OBO Foundry categories, with commas: health,phenotype.")
+]
+AddOption = Annotated[str | None, typer.Option("--add", help="Add single ontologies, with commas: cl,chebi.")]
 OutOption = Annotated[Path, typer.Option("--out", "-o", help="Output folder.")]
 ParentsOption = Annotated[
     str | None, typer.Option("--branch-parents", help="Levels to add above each branch root: 0, N or 'root'.")
@@ -37,7 +42,7 @@ MergeBranchesOption = Annotated[
 LateralOption = Annotated[
     str | None,
     typer.Option(
-        "--lateral", help="Comma-separated relations to follow sideways, e.g. disease_has_location."
+        "--lateral", help="Sideways relations to follow: all (default), none, or a comma-separated list."
     ),
 ]
 LateralDepthOption = Annotated[int | None, typer.Option(min=1, help="Steps sideways from each seed.")]
@@ -80,6 +85,19 @@ def _parents(value: str | None) -> int | str | None:
     if not value.isdigit():
         raise typer.BadParameter("--branch-parents must be 0, a positive number or 'root'")
     return int(value)
+
+
+def _config(config: str | None, category: str | None, add: str | None) -> Config:
+    """The chosen config. With nothing chosen, ask, if there is someone to answer."""
+    if config is None and not category and not add:
+        if not sys.stdin.isatty():
+            raise ConfigError("choose ontologies with --config, --category or --add")
+        return load_config(ask(write=typer.echo))
+    loaded = load_config(config, categories=_split(category), add=_split(add))
+    for name in _split(category) or []:
+        if skipped := members(name)[1]:
+            typer.echo(f"{name}: left out {', '.join(f'{i.id} ({i.status})' for i in skipped)}", err=True)
+    return loaded
 
 
 def _split(value: str | None) -> list[str] | None:
@@ -128,13 +146,31 @@ def _report_validation(report: ValidationReport) -> None:
 
 
 @app.command()
+def configure(
+    out: Annotated[Path, typer.Argument(help="The YAML file to write.")] = Path("ontoslice.yaml"),
+) -> None:
+    """Ask which ontologies to use, by category, and write a config."""
+    with _readable_errors():
+        if out.exists():
+            raise ConfigError(f"{out} already exists")
+        data = ask(write=typer.echo)
+        loaded = load_config(data)
+    out.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+    typer.echo(
+        f"\nWrote {out} ({len(loaded.ontologies)} ontologies). Use it with: ontoslice run TEXT -c {out}"
+    )
+
+
+@app.command()
 def fetch(
-    config: ConfigOption,
+    config: ConfigOption = None,
+    category: CategoryOption = None,
+    add: AddOption = None,
     refresh: Annotated[bool, typer.Option(help="Download again, even if cached.")] = False,
 ) -> None:
     """Download the ontologies of a config into the cache."""
     with _readable_errors():
-        for key, source in load_config(config).ontologies.items():
+        for key, source in _config(config, category, add).ontologies.items():
             onto = load_ontology(key, source, refresh)
             live = sum(not t.obsolete for t in onto.terms.values())
             typer.echo(f"{key}: version {onto.version}, {live:,} terms")
@@ -143,7 +179,9 @@ def fetch(
 @app.command()
 def run(
     source: Annotated[Path, typer.Argument(help="A text file, or a folder of .txt and .md files.")],
-    config: ConfigOption,
+    config: ConfigOption = None,
+    category: CategoryOption = None,
+    add: AddOption = None,
     out: OutOption = Path("results"),
     mode: Annotated[str | None, typer.Option(help="Override extraction: dictionary, gliner or both.")] = None,
     merge: Annotated[
@@ -161,7 +199,7 @@ def run(
     """Find mentions, link them, and write the ontology subsets they use."""
     parents = _parents(branch_parents)
     with _readable_errors():
-        cfg = load_config(config)
+        cfg = _config(config, category, add)
         if mode is not None:
             if mode not in ("dictionary", "gliner", "both"):
                 raise ConfigError(f"--mode must be dictionary, gliner or both, not {mode!r}")
@@ -180,7 +218,7 @@ def run(
                 job,
                 branch_parents=parents,
                 merge_branches=merge_branches,
-                lateral_relations=_split(lateral),
+                lateral_relations=lateral if lateral in ("all", "none") else _split(lateral),
                 lateral_depth=lateral_depth,
                 complete_lateral=complete_lateral,
                 keep_incomplete=keep_incomplete,
@@ -199,7 +237,9 @@ def run(
 @app.command()
 def subset(
     ids: Annotated[Path, typer.Argument(help="File with one term ID per line; # starts a comment.")],
-    config: ConfigOption,
+    config: ConfigOption = None,
+    category: CategoryOption = None,
+    add: AddOption = None,
     out: OutOption = Path("results"),
     branch_parents: ParentsOption = None,
     merge_branches: MergeBranchesOption = None,
@@ -214,14 +254,14 @@ def subset(
         if not ids.is_file():
             raise ConfigError(f"no such file: {ids}")
         lines = (line.split("#")[0].strip() for line in ids.read_text(encoding="utf-8").splitlines())
-        cfg = load_config(config)
+        cfg = _config(config, category, add)
         cfg.extraction.mode = "dictionary"  # no text, so no need to load a model
         cfg.linking.embedding = cfg.linking.rerank.enabled = False
         result = Pipeline(cfg).from_ids(
             filter(None, lines),
             branch_parents=parents,
             merge_branches=merge_branches,
-            lateral_relations=_split(lateral),
+            lateral_relations=lateral if lateral in ("all", "none") else _split(lateral),
             lateral_depth=lateral_depth,
             complete_lateral=complete_lateral,
             keep_incomplete=keep_incomplete,
@@ -254,7 +294,7 @@ def explain(
     """Say why a term is in the output: the mentions that link to it, or the seeds below it."""
     with _readable_errors():
         tables = {}
-        for name in ("mentions", "triples"):
+        for name in ("mentions", "triples", "branches"):
             path = folder / f"{name}.csv"
             if not path.is_file():
                 raise ConfigError(f"{folder} is not an ontoslice output folder: {path.name} is missing")
@@ -294,26 +334,23 @@ def explain(
             f"  {e['subject']} {e['subject_label']} ({e['predicate']})" for e in lateral
         ):
             typer.echo(line)
-    if not direct and not seeds and not lateral:
+    given = not direct and any(term in b["seeds"].split() for b in tables["branches"])
+    if given:
+        typer.echo(f"{term} is one of the term IDs the subsets were built from")
+    if not direct and not seeds and not lateral and not given:
         typer.echo(f"{term} is not in this output")
         raise typer.Exit(1)
 
 
 @app.command("list-ontologies")
 def list_ontologies(
-    domain: Annotated[str | None, typer.Option(help="Part of a domain name, e.g. health.")] = None,
-    refresh: Annotated[bool, typer.Option(help="Download the registry again.")] = False,
+    category: Annotated[str | None, typer.Option(help="One category, such as health or anatomy.")] = None,
 ) -> None:
-    """List the active ontologies of the OBO Foundry."""
+    """List the active OBO Foundry ontologies, and whether they load."""
     with _readable_errors():
-        entries = [e for e in load_registry(refresh) if e.status == "active"]
-        if domain:
-            entries = [e for e in entries if domain.lower() in e.domain.lower()]
-        if not entries:
-            raise ConfigError(f"no active ontology has a domain matching {domain!r}")
-    for e in entries:
-        obo = "obo" if any(f.endswith(".obo") for f in e.files) else "owl"
-        typer.echo(f"{e.id:<12} {obo:<4} {e.domain:<28} {e.title}")
+        items = [i for group in members(category) for i in group] if category else list(catalog().values())
+    for i in sorted(items, key=lambda i: (i.category, i.id)):
+        typer.echo(f"{i.id:<12} {i.status:<6} {i.terms:>9,}  {i.category:<28} {i.title}")
 
 
 if __name__ == "__main__":

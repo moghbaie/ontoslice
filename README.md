@@ -1,285 +1,236 @@
 # ontoslice
 
-Reads free text and returns the parts of standard ontologies that the text uses. For each ontology you get
-the terms the text mentions, their ancestors, and the branches they fall in, as tables, triples and a report.
+Reads free text and returns the parts of standard ontologies that the text uses: the terms it mentions, the
+branches they sit in, and how they connect to each other and to terms beyond the text, as triples.
 
-```
-text → sentences → mentions → context → links → subsets → files
-                   GLiNER /   negated,  exact,  ancestors, CSV, Turtle,
-                   dictionary family…   fuzzy…  branches   report, ROBOT
-```
-
-Everything runs on your machine. Ontologies and models are downloaded; your text is not sent anywhere unless
-you configure a remote re-ranker and set `allow_remote: true`.
+Everything runs on your machine. Ontologies are downloaded; your text is not sent anywhere.
 
 ## Install
 
-Not on PyPI yet. Needs Python 3.11 or later.
+Needs Python 3.11 or later. Not on PyPI yet.
 
 ```bash
-pip install "ontoslice[gliner,shacl] @ git+https://github.com/moghbaie/ontoslice.git"
+pip install "ontoslice @ git+https://github.com/moghbaie/ontoslice.git"
 ```
 
-| Extra | Adds |
-|---|---|
-| none | dictionary extraction, linking, all exports |
-| `gliner` | zero-shot entity extraction (installs PyTorch) |
-| `embed` | embedding match with SapBERT (installs PyTorch) |
-| `shacl` | validation of the output |
+## Quick start
 
-On Linux, PyTorch's default build also installs NVIDIA CUDA packages. For a smaller CPU-only install, install
-`torch` from `https://download.pytorch.org/whl/cpu` first, or leave out `gliner` and `embed`.
-
-## Use
-
-```bash
-ontoslice fetch -c clinical                                   # download the ontologies once (~330 MB)
-ontoslice run note.txt -c clinical -o results/                # GLiNER + dictionary
-ontoslice run note.txt -c clinical --mode dictionary          # no model needed
-ontoslice run notes/ -c clinical --merge                      # many texts, one result
-ontoslice run note.txt -c clinical --branch-parents 1 --shacl # more context above branches; validate
-ontoslice subset ids.txt -c clinical                          # start from term IDs instead of text
-ontoslice validate results/ --shapes core,clinical            # check existing or edited output
-ontoslice explain results/ --term HP:0002094                  # why is this term here?
-ontoslice list-ontologies --domain health                     # browse the OBO Foundry
-```
+Save this as `sample.py` and run `python sample.py`. The first run downloads about 330 MB of ontologies.
 
 ```python
 from ontoslice import Pipeline, load_config
 
-pipeline = Pipeline(load_config("clinical"))  # loads ontologies and models once
-result = pipeline.run(text, branch_parents=1)
-result.mentions  # DataFrame: span, context, term, match method, score
-result.branches  # list of Branch(root_id, root_name, terms, seeds, …)
-result.triples  # DataFrame: one row per edge per branch
-result.to_dir("results/")
-```
-
-## Try it in Google Colab
-
-Paste each block into its own cell. Install:
-
-```
-!pip install -q "ontoslice @ git+https://github.com/moghbaie/ontoslice.git"
-```
-
-Load the ontologies. This downloads about 330 MB, once per session:
-
-```python
-from ontoslice import Pipeline, load_config
-
-config = load_config("clinical")
-config.extraction.mode = "dictionary"  # no GLiNER model needed
-pipeline = Pipeline(config)
-```
-
-Run a sample text:
-
-```python
 text = """
 History of present illness:
-The patient is a 52-year-old with COPD and T2DM who presents with fever, productive cough
-and shortness of breath. The patient denies chest pain and hemoptysis.
+The patient has heart failure, T2DM and cystic fibrosis, and presents with fever and shortness of breath.
+The patient denies chest pain.
 
 Family history:
 Father had lung cancer.
 
-Hospital course:
-Pulmonary embolism was ruled out. Treated with ceftriaxone and prednisone.
-
 Plan:
-Spirometry in six weeks. Return if you develop confusion.
+Start furosemide. Return if you develop confusion.
 """
+
+config = load_config("clinical")
+config.extraction.mode = "dictionary"  # find terms by name; needs no model
+pipeline = Pipeline(config)  # load once, then run on as many texts as you like
 
 result = pipeline.run(text)
-result.to_dir("results")
-result.mentions[["text", "context", "term_id", "term_name", "match_type", "used_as_seed"]]
-```
 
-Show the report, with the branches as trees:
+# 1. The terms found in the text
+print(result.mentions[["text", "context", "term_id", "term_name"]].to_string(index=False))
 
-```python
-from IPython.display import Markdown
-
-Markdown(open("results/REPORT.md").read())
-```
-
-Choose a Turtle file from the dropdown and run the cell to download it. `triples.ttl` has the ontology branches
-and their edges; `mentions.ttl` has the mentions, their contexts and their links.
-
-```python
-from google.colab import files
-
-ttl_file = "triples.ttl"  # @param ["triples.ttl", "mentions.ttl"]
-files.download(f"results/{ttl_file}")
-```
-
-Colab runs on Google's servers, so do not use real patient notes there.
-
-### Extract the incomplete triples
-
-Some links lead out of the subsets: to a term elsewhere, to an ontology that is not loaded, or to a gene. This
-finds every relation that the terms in the text have, follows them, and keeps the links that are not complete.
-It needs the `pipeline` from above:
-
-```python
-text = """
-The patient has heart failure, cystic fibrosis and influenza.
-The patient denies chest pain.
-"""
-
-# Bookkeeping, not relationships. excluded_subClassOf even means "is not a kind of".
-skip = {"excluded_subClassOf", "curated_content_resource", "should_conform_to", "seeAlso", "dc-contributor"}
-
-first = pipeline.run(text)
-relations = sorted(
-    {
-        relation
-        for subset in first.subsets.values()
-        for seed in subset.seeds
-        for relation, _ in subset.ontology.terms[seed].relations
-        if relation not in skip
-    }
-)
-
-result = pipeline.run(text, lateral_relations=relations)
+# 2. The triples
 triples = result.triples
-incomplete = triples[triples.status != "complete"].drop_duplicates(["subject", "predicate", "object"])
-incomplete[["subject_label", "predicate", "object", "object_label", "status", "object_replacement"]]
+columns = ["subject_label", "predicate_label", "object", "object_label", "status"]
+hierarchy = triples[triples.scope == "branch"]
+incomplete = triples[triples.status != "complete"]  # links that lead out of the text's own terms
+print(hierarchy[columns].drop_duplicates().to_string(index=False))
+print(incomplete[columns].drop_duplicates().to_string(index=False))
+
+# 3. Everything as files: open results/REPORT.md first
+result.to_dir("results")
 ```
 
-Download all the triples, and the incomplete ones:
+The first table:
+
+```
+               text      context       term_id                term_name
+      heart failure     affirmed MONDO:0005252            heart failure
+               T2DM     affirmed MONDO:0005148 type 2 diabetes mellitus
+    cystic fibrosis     affirmed MONDO:0009061          cystic fibrosis
+              fever     affirmed    HP:0001945                    Fever
+shortness of breath     affirmed    HP:0002094                  Dyspnea
+         chest pain      negated    HP:0100749               Chest pain
+        lung cancer other_person MONDO:0008903              lung cancer
+         furosemide      planned     NCIT:C515               Furosemide
+          confusion hypothetical    HP:0001289                Confusion
+```
+
+The incomplete triples, shortened:
+
+```
+           subject_label                            predicate_label                                   object_label                status
+           heart failure                       disease has location                                          heart object_outside_subset
+type 2 diabetes mellitus                           disease disrupts                              insulin secretion     object_not_loaded
+type 2 diabetes mellitus                           disease disrupts glucose import in response to insulin stimulus     object_not_loaded
+type 2 diabetes mellitus                        disease has feature                             Insulin resistance object_outside_subset
+         cystic fibrosis has material basis in germline mutation in                                           CFTR       object_external
+```
+
+Or from the command line, with the text in a file:
+
+```bash
+ontoslice run note.txt -c clinical --mode dictionary -o results/
+```
+
+## Choose ontologies
+
+189 of the OBO Foundry's 193 active ontologies can be used. Three configs are ready-made:
+
+| Config | For | Ontologies |
+|---|---|---|
+| `clinical` | medical notes | MONDO, HPO, UBERON, NCIT, MAxO |
+| `biomedical_literature` | papers | MONDO, HPO, GO, UBERON |
+| `environmental` | ecology | ENVO |
+
+Add more by category, or one at a time:
 
 ```python
-from google.colab import files
-
-result.to_dir("results")
-incomplete.to_csv("incomplete_triples.csv", index=False)
-files.download("results/triples.csv")
-files.download("incomplete_triples.csv")
+config = load_config("clinical", add=["cl", "vo"])  # cell types and vaccines
+config = load_config("clinical", categories=["environment"])  # every ontology of a category
+config = load_config(categories=["phenotype"])  # only a category
 ```
 
-[Sideways links](#sideways-links) explains each `status`. If `lateral_relations` is an unexpected argument, Colab
-has an older copy: run the line below, then choose **Runtime → Restart session**.
+Or let ontoslice ask you which categories and ontologies you want:
 
+```bash
+ontoslice configure my.yaml         # asks, then writes the config
+ontoslice run note.txt -c my.yaml
 ```
-!pip install -q --force-reinstall --no-deps "ontoslice @ git+https://github.com/moghbaie/ontoslice.git"
-```
 
-## Available ontologies
+In Python, `load_config(ontoslice.ask())` asks the same questions. The categories:
 
-These are ready to use through the built-in configs:
+| Category | Ontologies | Examples |
+|---|---|---|
+| health | 38 | `mondo`, `doid`, `ncit`, `symp`, `vo`, `oae` |
+| anatomy and development | 34 | `uberon`, `cl`, `bto`, `fbbt`, `zfa` |
+| phenotype | 22 | `hp`, `mp`, `pato`, `upheno` |
+| chemistry and biochemistry | 18 | `chebi`, `pr`, `so`, `mod` |
+| investigations | 16 | `obi`, `eco`, `ms` |
+| organisms | 14 | `hancestro`, `vto`, `rs` |
+| information | 12 | `iao`, `duo` |
+| environment | 7 | `envo`, `ecto` |
+| biological systems | 6 | `go`, `pw`, `nbo` |
+| diet, metabolomics, and nutrition | 6 | `foodon`, `cdno` |
+| information technology | 4 | `swo`, `stato` |
+| upper | 3 | `bfo`, `ro`, `cob` |
+| agriculture | 2 | `agro`, `pso` |
+| microbiology | 2 | `aro`, `iceo` |
+| simulation | 2 | `kisao` |
 
-| Ontology | Used for | `clinical` | `biomedical_literature` | `environmental` |
-|---|---|---|---|---|
-| [MONDO](https://obofoundry.org/ontology/mondo.html) | diseases | ✓ | ✓ | |
-| [HPO](https://obofoundry.org/ontology/hp.html) (`hp`) | signs, symptoms, phenotypes | ✓ | ✓ | |
-| [UBERON](https://obofoundry.org/ontology/uberon.html) | anatomy | ✓ | ✓ | |
-| [NCIT](https://obofoundry.org/ontology/ncit.html) | medications, lab tests, procedures | ✓ | | |
-| [MAxO](https://obofoundry.org/ontology/maxo.html) | treatments | ✓ | | |
-| [GO](https://obofoundry.org/ontology/go.html) | biological processes, molecular functions, cell components | | ✓ | |
-| [ENVO](https://obofoundry.org/ontology/envo.html) | biomes, environmental materials, systems and features | | | ✓ |
+`ontoslice list-ontologies --category health` shows what is in one. Large ontologies are left out of categories
+and only loaded when named in `add`. More ontologies mean slower loading and more wrong matches, since many share
+everyday words, so add the ones your text needs. Only the ready-made configs have been tuned.
 
-You can also use others from the [OBO Foundry](https://obofoundry.org), which lists 193 active ontologies
-(December 2026). `ontoslice list-ontologies` prints them; add `--domain health` to filter. Name the ones you want
-in your own config, with the root term to search under:
+In a YAML config:
 
 ```yaml
-name: my_config
-ontologies:
-  doid: {id: doid}            # Human Disease Ontology, latest version
-entity_types:
-  disease: {ontology: doid, roots: [DOID:4]}
-extraction: {mode: dictionary}
+extends: clinical
+categories: [environment]
+add: [cl, vo]
 ```
 
-Where the list shows `owl` instead of `obo`, give the file name too: `duo: {id: duo, file: duo.owl}`. Large OWL
-files load slowly. For a file of your own, use `{path: my_ontology.obo}`. Not every ontology has been tested.
 SNOMED CT, RxNorm, MedDRA and LOINC are licensed separately and are not supported.
 
-## Output
+## Triples
+
+Each row of `result.triples` is one edge.
+
+- `scope` is `branch` for the hierarchy (`is_a`, and `part_of` for body systems) or `lateral` for a sideways link
+  from a term in the text, such as *heart failure — disease has location → heart*.
+- `status` says how complete the triple is:
+
+| `status` | The object is |
+|---|---|
+| `complete` | in the subsets built from the text |
+| `object_outside_subset` | a term of a loaded ontology that the text does not use |
+| `object_not_loaded` | a term of an OBO ontology that is not loaded; add it to complete the triple |
+| `object_external` | not an OBO term, such as a gene |
+| `object_obsolete` | obsolete; `object_replacement` has the current ID if there is one |
+| `object_missing` | absent from the ontology that should define it |
+
+- `subject_role` and `object_role` are `seed` (in the text), `branch`, `parent` or `outside`.
+- `hop` counts the steps from the nearest term in the text.
+
+Incomplete triples are included by default. To change that:
+
+```python
+pipeline.run(text, keep_incomplete=False)  # drop those whose object is not available
+pipeline.run(text, lateral_relations=[])  # only the hierarchy
+pipeline.run(text, lateral_relations=["disease_has_location"])  # only these relations, by ID or name
+pipeline.run(text, lateral_depth=2)  # follow links two steps
+pipeline.run(text, complete_lateral="ancestors")  # add the is_a path of each linked object
+```
+
+Bookkeeping relations are skipped unless you name them. One of them, `excluded_subClassOf`, means "is *not* a kind of".
+
+## Output files
 
 | File | Contents |
 |---|---|
-| `REPORT.md` | branch table, trees, links to check, unmapped mentions |
+| `REPORT.md` | branches as trees, their sideways links, links to check, unmapped mentions |
 | `mentions.csv`, `mentions.ttl` | every mention with its context, link, method and score |
+| `triples.csv`, `triples.ttl` | every triple |
 | `branches.csv` | branch roots with seed and term counts |
-| `triples.csv`, `triples.ttl` | the edges, with each term's role: `seed`, `branch`, `parent` or `outside` |
 | `<ontology>_seeds.txt`, `_subset.txt`, `robot_commands.sh` | input for [ROBOT](http://robot.obolibrary.org) |
 | `branch_usage.csv`, `term_usage.csv` | with several texts: how many use each branch and term |
-| `run.json` | config, ontology versions and checksums, timings |
+| `run.json` | options, ontology versions and checksums |
 
-The output quotes the mentions found in your text, so treat it as you would the text itself.
+The files quote your text, so treat them with the same care.
 
 ## How it decides
 
 **Context.** Each mention is `affirmed`, `negated`, `hypothetical`, `planned`, `historical` or `other_person`,
-from trigger phrases and section headers. Only affirmed, historical and planned mentions build the subsets.
+from trigger phrases and section headers. Only affirmed, historical and planned mentions produce triples.
 
-**Links.** A mention is only searched for in the ontology branch of its entity type. Matches are tried in order:
-abbreviation, label, synonym, fuzzy, embedding (optional), then a broader term. `match_type` says what a link
-claims: `exact`, `close` (check it) or `broader` (a more general concept). Scores of rule-based matches rank them
-by trust; they are not probabilities. With no good match, the mention is reported as unmapped.
+**Links.** Each entity type is searched for in its own ontology, by abbreviation, name, synonym, similar spelling,
+and last a broader term. `match_type` is `exact`, `close` (check it) or `broader`. Scores of these matches rank them
+by trust; they are not probabilities. With no good match, a mention stays unmapped.
 
-**Branches.** A branch starts at a child of a split node, such as "Abnormality of the cardiovascular system" in
-HPO. A term with several parents is in every branch it belongs to. `branch_parents` adds levels above the root.
+**Branches.** A term with several parents is in every branch it belongs to. `branch_parents=1` (or more, or
+`"root"`) adds levels above each branch.
 
-## Sideways links
+## More commands and options
 
-By default the triples are the hierarchy: `is_a`, and `part_of` for body systems. To also get links such as
-*heart failure — disease_has_location → heart*, name the relations to follow from the terms in the text:
-
-```python
-result = pipeline.run(
-    text,
-    lateral_relations=["disease_has_location", "disease_has_feature"],  # IDs or names; [] = off
-    lateral_depth=1,  # steps sideways from each term
-    complete_lateral="label",  # "none", "label" or "ancestors" (adds the object's own is_a path)
-    keep_incomplete=True,  # keep links whose object is not available
-)
-t = result.triples
-t[t.scope == "branch"]  # the hierarchy, unchanged
-t[t.scope == "lateral"]  # the sideways links
-t[t.status != "complete"]  # links that lead out of the subsets
+```bash
+ontoslice run notes/ -c clinical --merge             # a folder of texts, one combined result
+ontoslice run note.txt -c clinical --lateral none    # only the hierarchy
+ontoslice subset ids.txt -c clinical                 # start from term IDs instead of text
+ontoslice explain results/ --term HP:0002094         # why is this term here?
+ontoslice validate results/ --shapes core,clinical   # check existing or edited output
 ```
 
-On the command line: `--lateral disease_has_location,disease_has_feature`. In a config: `lateral: {relations: […]}`,
-where `directions: {has_part: down}` sets which way a relation reads.
-
-| `status` | The object is |
+| Extra: `pip install "ontoslice[…] @ git+…"` | Adds |
 |---|---|
-| `complete` | in a subset of this run |
-| `object_outside_subset` | a term of a loaded ontology, outside the subsets |
-| `object_not_loaded` | a term of an OBO ontology that is not loaded |
-| `object_external` | not an OBO term, such as a gene |
-| `object_obsolete` | obsolete; `object_replacement` has the current ID if the file gives one |
-| `object_missing` | absent from the ontology that should define it |
+| `gliner` | a model that also finds wording the ontologies do not have; leave out the `mode` line above |
+| `embed` | matching by meaning with SapBERT (`linking: {embedding: true}`) |
+| `shacl` | validation of the output (`shacl=True`, `--shacl`) |
 
-`hop` counts the steps from the nearest term in the text. Choose relations with care: some, such as NCIT's
-gene-to-process links, add many rows.
-
-## Configure
-
-Built-in configs: `clinical`, `biomedical_literature`, `environmental`. To adapt one, copy its YAML from
-[`src/ontoslice/configs`](src/ontoslice/configs) and pass the path to `-c`. It sets the ontologies and versions,
-entity types, split nodes, context rules, abbreviations, and `blocks`: links to refuse in some sentences, such as
-*hypokinesis* of a heart wall to the movement disorder. Term IDs are checked against the loaded ontologies.
+`gliner` and `embed` install PyTorch, which on Linux also brings NVIDIA CUDA packages. An optional step lets a
+language model choose between candidate terms; it must run on your machine unless you set `allow_remote: true`.
+For everything a config can hold, see [`clinical.yaml`](src/ontoslice/configs/clinical.yaml).
 
 ## Accuracy
 
-On five short synthetic notes (62 mentions), with the `clinical` config, F1 and bootstrap 95% interval:
+On five short synthetic notes (62 mentions) with the `clinical` config, the F1 score for finding a mention and
+linking it to the right term was 0.82 (95% interval 0.64–0.97), and 0.84 (0.71–0.97) with GLiNER.
 
-| Stage | dictionary | GLiNER + dictionary |
-|---|---|---|
-| Mention span | 0.88 (0.80–0.95) | 0.89 (0.82–0.95) |
-| Context, on found spans | 1.00 | 1.00 |
-| Linking, on gold spans | 0.93 (0.88–0.99) | 0.93 (0.88–0.99) |
-| End to end: span and term | 0.82 (0.64–0.97) | 0.84 (0.71–0.97) |
-
-**Do not read these as real-world accuracy.** The notes were written and annotated by an AI model, not reviewed
-by a clinician, and errors found on them were used to improve the rules. Annotate your own texts in
-[`evals/gold`](evals/gold) and run `python evals/run_evals.py`. Known weak spots are lay wording ("belly pain")
-and phrases that name two things ("nausea and vomiting").
+**Do not read these as real-world accuracy.** The notes were written and annotated by an AI model, not reviewed by a
+clinician, and errors found on them were used to improve the rules. Annotate your own texts in
+[`evals/gold`](evals/gold) and run `python evals/run_evals.py`. Known weak spots are lay wording ("belly pain") and
+phrases that name two things ("nausea and vomiting"). Other configs and categories have not been measured.
 
 Not a medical device, and not for clinical decisions.
 

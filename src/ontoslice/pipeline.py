@@ -66,8 +66,10 @@ class Pipeline:
         mode = self.config.extraction.mode
         sentences = split_text(text, self.tagger.known_section)
         found: list[Mention] = []
-        if mode != "dictionary" and self.gliner:
-            found += self.gliner.find_mentions(sentences, list(self.config.entity_types))
+        # Whole ontologies are only searched by name: "cell ontology" is no use as a label.
+        labels = [label for label, e in self.config.entity_types.items() if e.roots]
+        if mode != "dictionary" and self.gliner and labels:
+            found += self.gliner.find_mentions(sentences, labels)
         if mode != "gliner":
             found += find_mentions(sentences, self.linker, self.config.extraction.stoplist)
         mentions = combine(found, self.linker)
@@ -78,7 +80,7 @@ class Pipeline:
         return mentions
 
     def _lateral(
-        self, relations: list[str] | None, depth: int | None, complete: str | None, keep: bool | None
+        self, relations: list[str] | str | None, depth: int | None, complete: str | None, keep: bool | None
     ) -> Lateral:
         """The config's lateral options, with those given to this call on top."""
         given = {"relations": relations, "depth": depth, "complete": complete, "keep_incomplete": keep}
@@ -99,7 +101,12 @@ class Pipeline:
         for key, onto in self.ontologies.items():
             if not seeds.get(key):
                 continue
-            roots = [r for e in self.config.entity_types.values() if e.ontology == key for r in e.roots]
+            roots = [
+                r
+                for e in self.config.entity_types.values()
+                if e.ontology == key
+                for r in e.roots or onto.tops()
+            ]
             subsets[key] = build_subset(
                 onto,
                 seeds[key],
@@ -109,8 +116,7 @@ class Pipeline:
                 self.config.parents_for(key) if parents is None else parents,
                 self.config.merge_branches if merge is None else merge,
             )
-        roots = [r for e in self.config.entity_types.values() for r in e.roots]
-        add_lateral(subsets, self.ontologies, lateral, roots)
+        add_lateral(subsets, self.ontologies, lateral)
         return subsets
 
     def run(
@@ -119,7 +125,7 @@ class Pipeline:
         *,
         branch_parents: int | str | None = None,
         merge_branches: bool | None = None,
-        lateral_relations: list[str] | None = None,
+        lateral_relations: list[str] | str | None = None,
         lateral_depth: int | None = None,
         complete_lateral: str | None = None,
         keep_incomplete: bool | None = None,
@@ -128,8 +134,8 @@ class Pipeline:
     ) -> Result:
         """Run on one text, or on several given as {name: text}, which share one result.
 
-        Options left at None come from the config. `lateral_relations` adds sideways links, such as
-        disease_has_location, from the terms in the text; see the README.
+        Options left at None come from the config. Sideways links, such as disease_has_location, are
+        included unless `lateral_relations` is [] or "none"; it can also list the relations to follow.
         """
         lateral = self._lateral(lateral_relations, lateral_depth, complete_lateral, keep_incomplete)
         started = time.perf_counter()
@@ -158,7 +164,7 @@ class Pipeline:
         *,
         branch_parents: int | str | None = None,
         merge_branches: bool | None = None,
-        lateral_relations: list[str] | None = None,
+        lateral_relations: list[str] | str | None = None,
         lateral_depth: int | None = None,
         complete_lateral: str | None = None,
         keep_incomplete: bool | None = None,
@@ -194,7 +200,7 @@ def run(
     *,
     branch_parents: int | str | None = None,
     merge_branches: bool | None = None,
-    lateral_relations: list[str] | None = None,
+    lateral_relations: list[str] | str | None = None,
     lateral_depth: int | None = None,
     complete_lateral: str | None = None,
     keep_incomplete: bool | None = None,

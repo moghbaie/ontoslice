@@ -1,0 +1,194 @@
+id	prefix	category	file	terms	status	title
+ado	ADO	health		0	fails	Alzheimer's Disease Ontology
+afpo	AfPO	organisms	afpo.owl	473	ok	African Population Ontology
+agro	AGRO	agriculture	agro.owl	4118	ok	Agronomy Ontology
+aism	AISM	anatomy and development	aism.obo	8611	ok	Ontology for the Anatomy of the Insect SkeletoMuscular system (AISM)
+amphx	AMPHX	anatomy and development	amphx.obo	403	ok	The Amphioxus Development and Anatomy Ontology
+apo	APO	phenotype	apo.obo	309	ok	Ascomycete phenotype ontology
+apollo_sv	APOLLO_SV	health	apollo_sv.obo	1646	ok	Apollo Structured Vocabulary
+aro	ARO	microbiology	aro.obo	9051	ok	Antibiotic Resistance Ontology
+bco	BCO	organisms	bco.owl	203	ok	Biological Collections Ontology
+bfo	BFO	upper	bfo.obo	35	ok	Basic Formal Ontology
+bmont	BMONT	health	bmont.owl	640	ok	Biomarker Ontology
+bspo	BSPO	anatomy and development	bspo.obo	167	ok	Biological Spatial Ontology
+bto	BTO	anatomy and development	bto.obo	6511	ok	BRENDA tissue / enzyme source
+cdao	CDAO	organisms	cdao.owl	131	ok	Comparative Data Analysis Ontology
+cdno	CDNO	diet, metabolomics, and nutrition	cdno.obo	2085	ok	Compositional Dietary Nutrition Ontology
+chebi	CHEBI	chemistry and biochemistry	chebi.obo	219246	ok	Chemical Entities of Biological Interest
+cheminf	CHEMINF	chemistry and biochemistry	cheminf.owl	263	ok	Chemical Information Ontology
+chiro	CHIRO	chemistry and biochemistry	chiro.obo	245	ok	CHEBI Integrated Role Ontology
+chmo	CHMO	health	chmo.obo	3154	ok	Chemical Methods Ontology
+cido	CIDO	health	cido.owl	31749	ok	Coronavirus Infectious Disease Ontology
+cio	CIO	information	cio.obo	44	ok	Confidence Information Ontology
+cl	CL	anatomy and development	cl.obo	20853	ok	Cell Ontology
+clao	CLAO	anatomy and development	clao.obo	1500	ok	Collembola Anatomy Ontology
+clo	CLO	anatomy and development	clo.owl	40777	ok	Cell Line Ontology
+clyh	CLYH	anatomy and development	clyh.obo	262	ok	Clytia hemisphaerica Development and Anatomy Ontology
+cmeo	CMEO	health	cmeo.owl	96	ok	Clinical Metadata Exploration Ontology
+cmo	CMO	health	cmo.obo	4137	ok	Clinical measurement ontology
+cob	COB	upper	cob.owl	60	ok	Core Ontology for Biology and Biomedicine
+colao	COLAO	anatomy and development	colao.obo	893	ok	Coleoptera Anatomy Ontology (COLAO)
+cro	CRO	information	cro.obo	105	ok	Contributor Role Ontology
+cteno	CTENO	anatomy and development	cteno.obo	617	ok	Ctenophore Ontology
+cto	CTO	health		0	fails	CTO: Core Ontology of Clinical Trials
+cvdo	CVDO	health	cvdo.owl	720	ok	Cardiovascular Disease Ontology
+ddanat	DDANAT	anatomy and development	ddanat.obo	131	ok	Dictyostelium discoideum anatomy
+ddpheno	DDPHENO	anatomy and development	ddpheno.obo	1016	ok	Dictyostelium discoideum phenotype ontology
+dideo	DIDEO	chemistry and biochemistry	dideo.owl	414	ok	Drug-drug Interaction and Drug-drug Interaction Evidence Ontology
+disdriv	DISDRIV	health	disdriv.owl	84	ok	Disease Drivers Ontology
+doid	DOID	health	doid.obo	12468	ok	Human Disease Ontology
+dpo	FBcv	phenotype	dpo.obo	252	ok	Drosophila Phenotype Ontology
+dron	DRON	health	dron.obo	778691	large	The Drug Ontology
+duo	DUO	information	duo.owl	43	ok	Data Use Ontology
+ecao	ECAO	anatomy and development	ecao.obo	7284	ok	The Echinoderm Anatomy and Development Ontology
+eco	ECO	investigations	eco.obo	2217	ok	Evidence and Conclusion Ontology
+ecocore	ECOCORE	environment	ecocore.obo	5723	ok	An ontology of core ecological entities
+ecto	ECTO	environment	ecto.obo	19612	ok	Environmental conditions, treatments and exposures ontology
+emapa	EMAPA	anatomy and development	emapa.obo	8108	ok	Mouse Developmental Anatomy Ontology
+emro	EMRO	health	emro.obo	92	ok	Emotion Response Ontology
+envo	ENVO	environment	envo.obo	6613	ok	Environment Ontology
+epio	EPIO	health	epio.owl	1916	ok	Epilepsy Ontology
+exmo	EXMO	health	exmo.obo	449	ok	Exercise Medicine Ontology
+exo	ExO	health	exo.obo	167	ok	Exposure ontology
+fao	FAO	anatomy and development	fao.obo	112	ok	Fungal gross anatomy
+fbbi	FBbi	investigations	fbbi.obo	580	ok	Biological Imaging Methods Ontology
+fbbt	FBbt	anatomy and development	fbbt.obo	27218	ok	Drosophila gross anatomy
+fbcv	FBcv	organisms	fbcv.obo	1194	ok	FlyBase Controlled Vocabulary
+fbdv	FBdv	anatomy and development	fbdv.obo	210	ok	Drosophila development
+fideo	FIDEO	diet, metabolomics, and nutrition	fideo.owl	3543	ok	Food Interactions with Drugs Evidence Ontology
+flopo	FLOPO	phenotype	flopo.owl	27285	ok	Flora Phenotype Ontology
+fobi	FOBI	diet, metabolomics, and nutrition	fobi.owl	1334	ok	Food-Biomarker Ontology
+foodon	FOODON	diet, metabolomics, and nutrition	foodon.owl	39497	ok	Food Ontology
+fovt	FOVT	phenotype	fovt.obo	11853	ok	FuTRES Ontology of Vertebrate Traits
+fypo	FYPO	phenotype	fypo.obo	16238	ok	Fission Yeast Phenotype Ontology
+gallont	GALLONT	phenotype	gallont.obo	392	ok	Plant Gall Ontology
+gaz	GAZ	environment	gaz.obo	663523	large	Gazetteer
+gecko	GECKO	organisms	gecko.owl	154	ok	Genomics Cohorts Knowledge Ontology
+genepio	GENEPIO	health	genepio.owl	9016	ok	Genomic Epidemiology Ontology
+geno	GENO	biological systems	geno.obo	540	ok	Genotype Ontology
+geo	GEO	environment	geo.owl	53	ok	Geographical Entity Ontology
+gno	GNO	chemistry and biochemistry	gno.obo	195831	ok	Glycan Naming and Subsumption Ontology (GNOme)
+go	GO	biological systems	go.obo	38092	ok	Gene Ontology
+gsso	GSSO	organisms	gsso.obo	13192	ok	Gender, Sex, and Sexual Orientation (GSSO) ontology
+hancestro	HANCESTRO	organisms	hancestro.owl	1264	ok	Human Ancestry Ontology
+hao	HAO	anatomy and development	hao.obo	3249	ok	Hymenoptera Anatomy Ontology
+hom	HOM	anatomy and development	hom.owl	65	ok	Homology Ontology
+hp	HP	phenotype	hp.obo	19999	ok	Human Phenotype Ontology (HPO)
+hsapdv	HsapDv	anatomy and development	hsapdv.obo	239	ok	Human Developmental Stages
+hso	HSO	health	hso.owl	448	ok	Health Surveillance Ontology
+htn	HTN	health	htn.owl	603	ok	Hypertension Ontology
+iao	IAO	information	iao.owl	250	ok	Information Artifact Ontology
+iceo	ICEO	microbiology	iceo.owl	30912	ok	Integrative and Conjugative Element Ontology
+ico	ICO	investigations	ico.owl	1115	ok	Informed Consent Ontology
+ido	IDO	health	ido.owl	345	ok	Infectious Disease Ontology
+idpo	IDPO	chemistry and biochemistry	idpo.obo	181	ok	Intrinsically Disordered Proteins Ontology
+ino	INO	biological systems	ino.owl	328	ok	Interaction Network Ontology
+kisao	KISAO	simulation	kisao.owl	525	ok	Kinetic Simulation Algorithm Ontology
+labo	LABO	information	labo.owl	169	ok	clinical LABoratory Ontology
+lepao	LEPAO	anatomy and development	lepao.obo	821	ok	Lepidoptera Anatomy Ontology
+ma	MA	anatomy and development	ma.obo	3363	ok	Mouse adult gross anatomy
+maxo	MAXO	health	maxo.obo	7045	ok	Medical Action Ontology
+mco	MCO	investigations	mco.obo	3383	ok	Microbial Conditions Ontology
+mcro	MCRO	information technology	mcro.owl	47	ok	Model Card Report Ontology
+mf	MF	health	mf.owl	400	ok	Mental Functioning Ontology
+mfoem	MFOEM	health	mfoem.owl	624	ok	Emotion Ontology
+mfomd	MFOMD	health	mfomd.owl	7	ok	Mental Disease Ontology
+mi	MI	investigations	mi.obo	1480	ok	Molecular Interactions Controlled Vocabulary
+miapa	MIAPA	information	miapa.owl	43	ok	MIAPA Ontology
+mmo	MMO	health	mmo.obo	853	ok	Measurement method ontology
+mmusdv	MmusDv	anatomy and development	mmusdv.obo	134	ok	Mouse Developmental Stages
+mod	MOD	chemistry and biochemistry	mod.obo	1984	ok	Protein modification
+mondo	MONDO	health	mondo.obo	58430	ok	Mondo Disease Ontology
+mop	MOP	chemistry and biochemistry	mop.obo	3772	ok	Molecular Process Ontology
+mp	MP	phenotype	mp.obo	14972	ok	Mammalian Phenotype Ontology
+mpath	MPATH	health	mpath.obo	841	ok	Mouse pathology ontology
+mpio	MPIO	health	mpio.owl	37	ok	Minimum PDDI Information Ontology
+mro	MRO	chemistry and biochemistry	mro.owl	51412	ok	MHC Restriction Ontology
+ms	MS	investigations	ms.obo	5854	ok	Mass spectrometry ontology
+nbo	NBO	biological systems	nbo.obo	4542	ok	Neuro Behavior Ontology
+ncbitaxon	NCBITaxon	organisms	ncbitaxon.obo	3024981	large	NCBI organismal classification
+ncit	NCIT	health	ncit.obo	204296	ok	NCI Thesaurus OBO Edition
+ncro	NCRO	investigations	ncro.owl	3078	ok	Non-Coding RNA Ontology
+ngbo	NGBO	investigations	ngbo.owl	1515	ok	Next Generation Biobanking Ontology
+nomen	NOMEN	information	nomen.owl	262	ok	NOMEN - A nomenclatural ontology for biological names
+oae	OAE	health	oae.owl	10475	ok	Ontology of Adverse Events
+oarcs	OARCS	anatomy and development	oarcs.owl	308	ok	Ontology of Arthropod Circulatory Systems
+oba	OBA	phenotype	oba.obo	83445	ok	Ontology of Biological Attributes
+obcs	OBCS	information technology	obcs.owl	1210	ok	Ontology of Biological and Clinical Statistics
+obi	OBI	investigations	obi.obo	5256	ok	Ontology for Biomedical Investigations
+obib	OBIB	investigations	obib.owl	1673	ok	Ontology for Biobanking
+occo	OCCO	information	occo.owl	1798	ok	Occupation Ontology
+ogg	OGG	biological systems		0	fails	The Ontology of Genes and Genomes
+ogms	OGMS	health	ogms.obo	185	ok	Ontology for General Medical Science
+ohd	OHD	health		0	fails	Oral Health and Disease Ontology
+ohmi	OHMI	organisms	ohmi.owl	1721	ok	Ontology of Host-Microbiome Interactions
+ohpi	OHPI	biological systems	ohpi.owl	11290	ok	Ontology of Host Pathogen Interactions
+omit	OMIT	chemistry and biochemistry	omit.owl	87816	ok	Ontology for MIRNA Target
+omo	OMO	information	omo.owl	27	ok	OBO Metadata Ontology
+omp	OMP	phenotype	omp.obo	2256	ok	Ontology of Microbial Phenotypes
+omrse	OMRSE	health	omrse.obo	458	ok	Ontology for Modeling and Representation of Social Entities
+one	ONE	diet, metabolomics, and nutrition	one.owl	88	ok	Ontology for Nutritional Epidemiology
+ons	ONS	diet, metabolomics, and nutrition	ons.owl	4771	ok	Ontology for Nutritional Studies
+ontoavida	ONTOAVIDA	simulation	ontoavida.obo	674	ok	OntoAvida: ontology for Avida digital evolution platform
+ontoneo	ONTONEO	health	ontoneo.owl	1419	ok	Obstetric and Neonatal Ontology
+oostt	OOSTT	health	oostt.owl	509	ok	Ontology of Organizational Structures of Trauma centers and Trauma systems
+opl	OPL	organisms	opl.owl	558	ok	Ontology for Parasite LifeCycle
+opmi	OPMI	investigations	opmi.owl	4039	ok	Ontology of Precision Medicine and Investigation
+ornaseq	ORNASEQ	investigations	ornaseq.obo	163	ok	Ontology of RNA Sequencing
+ovae	OVAE	health	ovae.owl	1554	ok	Ontology of Vaccine Adverse Events
+pain	PAIN	health	pain.owl	624	ok	The Pain Ontology
+pato	PATO	phenotype	pato.obo	1943	ok	Phenotype And Trait Ontology
+pbpko	PBPKO	chemistry and biochemistry	pbpko.obo	1176	ok	Physiologically-Based Pharmacokinetic Ontology
+pcl	PCL	phenotype	pcl.obo	35976	ok	Provisional Cell Ontology
+pco	PCO	environment	pco.obo	202	ok	Population and Community Ontology
+pdro	PDRO	information	pdro.owl	316	ok	The Prescription of Drugs Ontology
+peco	PECO	investigations	peco.obo	2528	ok	Plant Experimental Conditions Ontology
+phipo	PHIPO	phenotype	phipo.obo	10484	ok	Pathogen Host Interaction Phenotype Ontology
+plana	PLANA	anatomy and development	plana.obo	822	ok	planaria-ontology
+planp	PLANP	phenotype	planp.obo	3444	ok	Planarian Phenotype Ontology
+po	PO	anatomy and development	po.obo	1659	ok	Plant Ontology
+poro	PORO	anatomy and development	poro.obo	854	ok	Porifera Ontology
+ppo	PPO	phenotype	ppo.owl	552	ok	Plant Phenology Ontology
+pr	PR	chemistry and biochemistry	pr.obo	327402	ok	PRotein Ontology (PRO)
+prefer	PREFER	investigations	prefer.obo	6915	ok	Precision Fermentation Ontology
+proco	PROCO	chemistry and biochemistry	proco.owl	922	ok	Process Chemistry Ontology
+psdo	PSDO	information	psdo.owl	96	ok	Performance Summary Display Ontology
+pso	PSO	agriculture	pso.obo	4899	ok	Plant Stress Ontology
+pw	PW	biological systems	pw.obo	2704	ok	Pathway ontology
+rbo	RBO	environment	rbo.obo	3558	ok	Radiation Biology Ontology
+ro	RO	upper	ro.obo	53	ok	Relation Ontology
+rs	RS	organisms	rs.obo	5679	ok	Rat Strain Ontology
+rxno	RXNO	chemistry and biochemistry	rxno.obo	1242	ok	Name Reaction Ontology
+sbo	SBO	chemistry and biochemistry	sbo.obo	695	ok	Systems Biology Ontology
+scdo	SCDO	health	scdo.obo	1949	ok	Sickle Cell Disease Ontology
+sepio	SEPIO	investigations	sepio.owl	114	ok	Scientific Evidence and Provenance Information Ontology
+slso	SLSO	investigations	slso.obo	3944	ok	Space Life Sciences Ontology
+so	SO	chemistry and biochemistry	so.obo	2409	ok	Sequence types and features ontology
+spd	SPD	anatomy and development	spd.obo	757	ok	Spider Ontology
+stato	STATO	information technology	stato.obo	1053	ok	The Statistical Methods Ontology
+swo	SWO	information technology	swo.owl	1295	ok	Software ontology
+symp	SYMP	health	symp.obo	895	ok	Symptom Ontology
+t4fs	T4FS	information	t4fs.obo	560	ok	terms4FAIRskills
+taxrank	TAXRANK	organisms	taxrank.obo	77	ok	Taxonomic rank vocabulary
+to	TO	phenotype	to.obo	4566	ok	Plant Trait Ontology
+trans	TRANS	health	trans.obo	32	ok	Pathogen Transmission Ontology
+tto	TTO	organisms	tto.obo	38640	ok	Teleost taxonomy ontology
+txpo	TXPO	chemistry and biochemistry	txpo.owl	9406	ok	Toxic Process Ontology
+uberon	UBERON	anatomy and development	uberon-basic.obo	15047	ok	Uberon multi-species anatomy ontology
+uo	UO	phenotype	uo.obo	573	ok	Units of measurement ontology
+upheno	UPHENO	phenotype	upheno.obo	176132	ok	Unified Phenotype Ontology (uPheno)
+vbo	VBO	organisms	vbo.obo	20194	ok	Vertebrate Breed Ontology
+vo	VO	health	vo.owl	15150	ok	Vaccine Ontology
+vt	VT	phenotype	vt.obo	4069	ok	Vertebrate trait ontology
+vto	VTO	organisms	vto.obo	107066	ok	Vertebrate Taxonomy Ontology
+wbbt	WBbt	anatomy and development	wbbt.obo	6763	ok	C. elegans Gross Anatomy Ontology
+wbls	WBls	anatomy and development	wbls.obo	774	ok	C. elegans development ontology
+wbphenotype	WBPhenotype	phenotype	wbphenotype.obo	2650	ok	C. elegans phenotype
+xao	XAO	anatomy and development	xao.obo	1781	ok	Xenopus Anatomy Ontology
+xco	XCO	health	xco.obo	1860	ok	Experimental condition ontology
+xlmod	XLMOD	chemistry and biochemistry	xlmod.obo	1106	ok	HUPO-PSI cross-linking and derivatization reagents controlled vocabulary
+xpo	XPO	phenotype	xpo.obo	29137	ok	Xenopus Phenotype Ontology
+zeco	ZECO	environment	zeco.obo	161	ok	Zebrafish Experimental Conditions Ontology
+zfa	ZFA	anatomy and development	zfa.obo	3169	ok	Zebrafish anatomy and development ontology
+zfs	ZFS	anatomy and development	zfs.obo	3169	ok	Zebrafish developmental stages ontology
+zp	ZP	phenotype	zp.obo	67913	ok	Zebrafish Phenotype Ontology

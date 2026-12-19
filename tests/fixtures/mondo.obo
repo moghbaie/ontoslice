@@ -71,6 +71,7 @@ name: heart failure
 is_a: MONDO:0004995
 relationship: disease_has_location UBERON:0000948 ! heart
 relationship: disease_has_feature HP:0000969 ! Edema
+relationship: excluded_subClassOf MONDO:7770006
 relationship: disease_disrupts GO:0008015 ! blood circulation
 relationship: caused_by http://identifiers.org/hgnc/28403 ! GENE1
 relationship: caused_by HGNC:99
