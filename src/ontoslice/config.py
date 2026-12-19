@@ -139,6 +139,22 @@ class ContextConfig(_Model):
     subset_contexts: list[Context] = ["affirmed", "historical", "planned"]
 
 
+class Lateral(_Model):
+    """Sideways links from the terms in the text. Off while `relations` is empty."""
+
+    relations: list[str] = []  # relation IDs or names: an allow-list
+    depth: int = Field(default=1, ge=1)
+    complete: Literal["none", "label", "ancestors"] = "label"
+    keep_incomplete: bool = True
+    directions: dict[str, Literal["up", "down", "sideways"]] = {}
+
+    @model_validator(mode="after")
+    def _not_is_a(self) -> Lateral:
+        if {"is_a", "subClassOf"} & set(self.relations):
+            raise ValueError("is_a forms the branches; it cannot be a lateral relation")
+        return self
+
+
 class Config(_Model):
     name: str
     ontologies: dict[str, OntologySource] = Field(min_length=1)
@@ -147,6 +163,7 @@ class Config(_Model):
     branch_parents: BranchParents = 0
     merge_branches: bool = False
     relations: list[str] = ["is_a"]
+    lateral: Lateral = Lateral()
     validation: Validation = Validation()
     extraction: Extraction = Extraction()
     linking: Linking = Linking()

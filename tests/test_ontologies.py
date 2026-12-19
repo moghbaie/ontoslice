@@ -25,7 +25,8 @@ def test_obo_parser():
 def test_comments_qualifiers_and_relation_ids_are_handled():
     mondo = parse_obo(FIXTURES / "mondo.obo", "mondo")
     assert mondo.terms["MONDO:7770006"].parents == ["MONDO:0700096"]
-    assert "part_of" not in mondo.terms  # typedefs are not terms
+    assert "caused_by" not in mondo.terms  # typedefs are not terms
+    assert mondo.relation_names == {"caused_by": "has genetic cause"}
     uberon = parse_obo(FIXTURES / "uberon.obo", "uberon")
     assert uberon.terms["UBERON:0000948"].relations == [("part_of", "UBERON:0004535")]
 

@@ -52,6 +52,27 @@ def tree(branch: Branch, names: dict[str, str]) -> list[str]:
     return lines
 
 
+ARROWS = {"up": "↑", "down": "↓", "sideways": "→"}
+
+
+def linked_to(branch: Branch, result: Result) -> list[str]:
+    """The sideways links of a branch, kept apart from its tree."""
+    if not branch.lateral:
+        return []
+    lines = ["Linked to:", ""]
+    for e in branch.lateral:
+        relation = (
+            result.ontologies[e.ontology].relation_names.get(e.predicate, e.predicate).replace("_", " ")
+        )
+        obj = f"{e.object_label} `{e.object}`" if e.object_label else f"`{e.object}`"
+        line = f"- {e.subject_label} `{e.subject}` — {relation} {ARROWS[e.direction]} {obj}"
+        if e.status not in ("complete", "object_outside_subset"):
+            line += f" ({e.status.removeprefix('object_').replace('_', ' ')}"
+            line += f"; now `{e.replacement}`)" if e.replacement else ")"
+        lines.append(line)
+    return [*lines, ""]
+
+
 def validation_section(report: ValidationReport) -> str:
     state = "conforms" if report.conforms else "does not conform"
     counts = f"{len(report.violations)} violations, {len(report.warnings)} warnings"
@@ -87,7 +108,7 @@ def build_report(result: Result) -> str:
     for b in result.branches:
         onto = result.ontologies[b.ontology]
         lines += [f"### {b.ontology}: {b.root_name} (`{b.root_id}`)", ""]
-        lines += [*tree(b, {t: onto.name(t) for t in b.roles}), ""]
+        lines += [*tree(b, {t: onto.name(t) for t in b.roles}), "", *linked_to(b, result)]
 
     check = linked[(linked.match_type != "exact") | linked.note.str.contains("ambiguous")]
     if len(check):

@@ -12,6 +12,7 @@ from .config import Config
 from .extract.mention import Mention
 from .ontologies.model import Ontology
 from .subset.build import Branch, Subset
+from .subset.lateral import COMPLETE, prefix_of
 from .validate.shacl import ValidationReport, validate_graph
 
 MENTION_COLUMNS = [
@@ -22,8 +23,9 @@ BRANCH_COLUMNS = [
     "ontology", "branch_root", "root_name", "kind", "seed_count", "term_count", "parent_count", "seeds",
 ]  # fmt: skip
 TRIPLE_COLUMNS = [
-    "ontology", "branch_root", "subject", "subject_name", "subject_role", "predicate", "object",
-    "object_name", "object_role",
+    "ontology", "branch_root", "subject", "subject_label", "subject_role", "predicate", "object",
+    "object_label", "object_role", "scope", "status", "direction", "hop", "object_prefix",
+    "object_replacement",
 ]  # fmt: skip
 
 
@@ -42,6 +44,7 @@ class Result:
         self.mention_list = mention_list
         self.docs = docs
         self.timings: dict[str, float] = {}
+        self.options: dict[str, object] = {}
         self.validation: ValidationReport | None = None
 
     def is_seed(self, m: Mention) -> bool:
@@ -78,12 +81,30 @@ class Result:
 
     @cached_property
     def triples(self) -> pd.DataFrame:
-        """Every edge of every branch. An edge in two branches has a row for each."""
-        rows = []
+        """Every edge of every branch. An edge in two branches has a row for each.
+
+        Rows with scope "branch" form the hierarchy; "lateral" rows are the sideways links.
+        """
+        rows: list[list[object]] = []
+        seeds = {t for s in self.subsets.values() for t in s.seeds}
         for b in self.branches:
             name = self.ontologies[b.ontology].name
+            hops = b.hops()
             for s, p, o in b.edges:
-                rows.append([b.ontology, b.root_id, s, name(s), b.roles[s], p, o, name(o), b.roles[o]])
+                rows.append(
+                    [b.ontology, b.root_id, s, name(s), b.roles[s], p, o, name(o), b.roles[o], "branch",
+                     COMPLETE, "up", hops[s] + 1, prefix_of(o), ""]
+                )  # fmt: skip
+            for e in b.lateral:
+                # A term of the text stays a "seed" where it is linked to from another branch.
+                subject_role, object_role = (
+                    b.roles.get(t, "seed" if t in seeds else "outside") for t in (e.subject, e.object)
+                )
+                rows.append(
+                    [e.ontology, b.root_id, e.subject, e.subject_label, subject_role, e.predicate, e.object,
+                     e.object_label, object_role, "lateral", e.status, e.direction, e.hop,
+                     prefix_of(e.object), e.replacement]
+                )  # fmt: skip
         return pd.DataFrame(rows, columns=TRIPLE_COLUMNS)
 
     @cached_property

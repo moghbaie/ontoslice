@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from urllib.parse import quote
 
 from rdflib import RDFS, Namespace, URIRef
 
@@ -16,6 +17,13 @@ def curie_to_iri(curie: str) -> URIRef:
     if curie.startswith(("http://", "https://")):
         return URIRef(curie)
     return OBO[curie.replace(":", "_", 1)]
+
+
+def external_iri(identifier: str) -> URIRef:
+    """IRI of something that is not an ontology term, such as the gene HGNC:1234."""
+    if identifier.startswith(("http://", "https://")):
+        return URIRef(identifier)
+    return URIRef(f"https://identifiers.org/{quote(identifier, safe=':')}")
 
 
 def iri_to_curie(iri: str) -> str:

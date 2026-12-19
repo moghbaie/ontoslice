@@ -6,7 +6,9 @@ import time
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
-from .config import BranchRule, Config, load_config
+from pydantic import ValidationError
+
+from .config import BranchRule, Config, Lateral, load_config
 from .errors import ConfigError
 from .extract.dictionary_ner import find_mentions
 from .extract.gliner_ner import GlinerExtractor
@@ -18,6 +20,7 @@ from .ontologies.download import load_ontology
 from .ontologies.model import Ontology
 from .result import Result
 from .subset.build import Subset, build_subset
+from .subset.lateral import add_lateral
 from .text.context import ContextTagger
 from .text.split import split_text
 
@@ -74,8 +77,20 @@ class Pipeline:
             m.link = self.linker.link(m.text, m.entity_type, m.sentence.text)
         return mentions
 
+    def _lateral(
+        self, relations: list[str] | None, depth: int | None, complete: str | None, keep: bool | None
+    ) -> Lateral:
+        """The config's lateral options, with those given to this call on top."""
+        given = {"relations": relations, "depth": depth, "complete": complete, "keep_incomplete": keep}
+        changed = {k: v for k, v in given.items() if v is not None}
+        try:
+            return Lateral.model_validate({**self.config.lateral.model_dump(), **changed})
+        except ValidationError as e:
+            problems = "; ".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors())
+            raise ConfigError(f"lateral options are not valid: {problems}") from e
+
     def _subsets(
-        self, seeds: dict[str, set[str]], parents: int | str | None, merge: bool | None
+        self, seeds: dict[str, set[str]], parents: int | str | None, merge: bool | None, lateral: Lateral
     ) -> dict[str, Subset]:
         if parents is not None and parents != "root" and (not isinstance(parents, int) or parents < 0):
             raise ConfigError(f"branch_parents must be 0, a positive number or 'root', not {parents!r}")
@@ -94,6 +109,8 @@ class Pipeline:
                 self.config.parents_for(key) if parents is None else parents,
                 self.config.merge_branches if merge is None else merge,
             )
+        roots = [r for e in self.config.entity_types.values() for r in e.roots]
+        add_lateral(subsets, self.ontologies, lateral, roots)
         return subsets
 
     def run(
@@ -102,10 +119,19 @@ class Pipeline:
         *,
         branch_parents: int | str | None = None,
         merge_branches: bool | None = None,
+        lateral_relations: list[str] | None = None,
+        lateral_depth: int | None = None,
+        complete_lateral: str | None = None,
+        keep_incomplete: bool | None = None,
         shacl: bool | None = None,
         shapes: list[str] | None = None,
     ) -> Result:
-        """Run on one text, or on several given as {name: text}, which share one result."""
+        """Run on one text, or on several given as {name: text}, which share one result.
+
+        Options left at None come from the config. `lateral_relations` adds sideways links, such as
+        disease_has_location, from the terms in the text; see the README.
+        """
+        lateral = self._lateral(lateral_relations, lateral_depth, complete_lateral, keep_incomplete)
         started = time.perf_counter()
         docs = {"text": text} if isinstance(text, str) else dict(text)
         mentions = [m for name, body in docs.items() for m in self.extract(body, name)]
@@ -114,8 +140,9 @@ class Pipeline:
         for m in mentions:
             if m.link and m.context in self.config.context.subset_contexts:
                 seeds.setdefault(self.config.entity_types[m.entity_type].ontology, set()).add(m.link.term_id)
-        subsets = self._subsets(seeds, branch_parents, merge_branches)
+        subsets = self._subsets(seeds, branch_parents, merge_branches, lateral)
         result = Result(self.config, self.ontologies, subsets, mentions, list(docs))
+        result.options = self._options(branch_parents, merge_branches, lateral)
         result.timings = {
             "load": self.load_seconds,
             "extract_and_link": extracted - started,
@@ -131,6 +158,10 @@ class Pipeline:
         *,
         branch_parents: int | str | None = None,
         merge_branches: bool | None = None,
+        lateral_relations: list[str] | None = None,
+        lateral_depth: int | None = None,
+        complete_lateral: str | None = None,
+        keep_incomplete: bool | None = None,
     ) -> Result:
         """Build the subsets for a given list of term IDs, without any text."""
         seeds: dict[str, set[str]] = {}
@@ -141,9 +172,20 @@ class Pipeline:
                     break
             else:
                 raise ConfigError(f"{term_id} is not in any of: {', '.join(self.ontologies)}")
-        return Result(
-            self.config, self.ontologies, self._subsets(seeds, branch_parents, merge_branches), [], []
-        )
+        lateral = self._lateral(lateral_relations, lateral_depth, complete_lateral, keep_incomplete)
+        subsets = self._subsets(seeds, branch_parents, merge_branches, lateral)
+        result = Result(self.config, self.ontologies, subsets, [], [])
+        result.options = self._options(branch_parents, merge_branches, lateral)
+        return result
+
+    def _options(self, parents: int | str | None, merge: bool | None, lateral: Lateral) -> dict[str, object]:
+        """What was really used, for run.json: the config may have been overridden."""
+        levels = {k: self.config.parents_for(k) if parents is None else parents for k in self.ontologies}
+        return {
+            "branch_parents": levels,
+            "merge_branches": self.config.merge_branches if merge is None else merge,
+            "lateral": lateral.model_dump(),
+        }
 
 
 def run(
@@ -152,10 +194,22 @@ def run(
     *,
     branch_parents: int | str | None = None,
     merge_branches: bool | None = None,
+    lateral_relations: list[str] | None = None,
+    lateral_depth: int | None = None,
+    complete_lateral: str | None = None,
+    keep_incomplete: bool | None = None,
     shacl: bool | None = None,
     shapes: list[str] | None = None,
 ) -> Result:
     """Load everything and run once. For many calls, keep a `Pipeline` instead."""
     return Pipeline(config).run(
-        text, branch_parents=branch_parents, merge_branches=merge_branches, shacl=shacl, shapes=shapes
+        text,
+        branch_parents=branch_parents,
+        merge_branches=merge_branches,
+        lateral_relations=lateral_relations,
+        lateral_depth=lateral_depth,
+        complete_lateral=complete_lateral,
+        keep_incomplete=keep_incomplete,
+        shacl=shacl,
+        shapes=shapes,
     )

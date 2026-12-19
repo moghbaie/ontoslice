@@ -5,9 +5,13 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..config import BranchRule
 from ..ontologies.model import Ontology
+
+if TYPE_CHECKING:
+    from .lateral import LateralEdge
 
 Edge = tuple[str, str, str]  # subject, relation, object
 
@@ -22,6 +26,7 @@ class Branch:
     roles: dict[str, str]  # term ID -> seed | branch | parent
     edges: list[Edge]
     kind: str = "split"  # split | system | other | merged
+    lateral: list[LateralEdge] = field(default_factory=list)  # sideways links, when asked for
 
     @property
     def seeds(self) -> list[str]:
@@ -31,6 +36,23 @@ class Branch:
     def terms(self) -> list[str]:
         """The branch's own terms (seeds included, added parents not)."""
         return sorted(t for t, role in self.roles.items() if role != "parent")
+
+    def hops(self) -> dict[str, int]:
+        """Steps from the nearest seed up to each term."""
+        up: dict[str, list[str]] = {}
+        for s, _, o in self.edges:
+            up.setdefault(s, []).append(o)
+        hops = dict.fromkeys(self.seeds, 0)
+        level = list(hops)
+        while level:
+            following = []
+            for t in level:
+                for parent in up.get(t, ()):
+                    if parent not in hops:
+                        hops[parent] = hops[t] + 1
+                        following.append(parent)
+            level = following
+        return hops
 
     @property
     def parents(self) -> list[str]:

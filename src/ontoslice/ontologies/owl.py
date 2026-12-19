@@ -33,6 +33,11 @@ def parse_owl(path: Path, key: str) -> Ontology:
         found = g.value(onto, OWL.versionIRI) or g.value(onto, OWL.versionInfo)
         if found:
             version = short_version(str(found))
+    relation_names = {}
+    for declared in g.subjects(RDF.type, OWL.ObjectProperty):
+        if isinstance(declared, URIRef) and (label := g.value(declared, RDFS.label)):
+            curie = iri_to_curie(str(declared))
+            relation_names[RELATION_ALIASES.get(curie, curie)] = str(label)
     terms: dict[str, Term] = {}
     for cls in g.subjects(RDF.type, OWL.Class):
         if not isinstance(cls, URIRef):
@@ -58,4 +63,4 @@ def parse_owl(path: Path, key: str) -> Ontology:
             text = str(replacement)
             term.replaced_by = iri_to_curie(text) if text.startswith("http") else text
         terms[term.id] = term
-    return Ontology(key, version, terms, path=str(path))
+    return Ontology(key, version, terms, path=str(path), relation_names=relation_names)

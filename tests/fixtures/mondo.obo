@@ -69,6 +69,15 @@ is_a: MONDO:0005015
 id: MONDO:0005252
 name: heart failure
 is_a: MONDO:0004995
+relationship: disease_has_location UBERON:0000948 ! heart
+relationship: disease_has_feature HP:0000969 ! Edema
+relationship: disease_disrupts GO:0008015 ! blood circulation
+relationship: caused_by http://identifiers.org/hgnc/28403 ! GENE1
+relationship: caused_by HGNC:99
+relationship: see_old MONDO:0000002
+relationship: see_old MONDO:9999999
+relationship: see_old MONDO:5555555
+relationship: BFO:0000051 MONDO:0005044
 
 [Term]
 id: MONDO:0005044
@@ -98,6 +107,14 @@ name: obsolete old heart failure
 is_obsolete: true
 replaced_by: MONDO:0005252
 
+[Term]
+id: GO:0008015
+name: blood circulation
+
+[Term]
+id: http://identifiers.org/hgnc/28403
+name: GENE1
+
 [Typedef]
-id: part_of
-name: part of
+id: caused_by
+name: has genetic cause

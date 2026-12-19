@@ -55,6 +55,98 @@ result.triples  # DataFrame: one row per edge per branch
 result.to_dir("results/")
 ```
 
+## Try it in Google Colab
+
+Paste each block into its own cell. Install:
+
+```
+!pip install -q "ontoslice @ git+https://github.com/moghbaie/ontoslice.git"
+```
+
+Load the ontologies. This downloads about 330 MB, once per session:
+
+```python
+from ontoslice import Pipeline, load_config
+
+config = load_config("clinical")
+config.extraction.mode = "dictionary"  # no GLiNER model needed
+pipeline = Pipeline(config)
+```
+
+Run a sample text:
+
+```python
+text = """
+History of present illness:
+The patient is a 52-year-old with COPD and T2DM who presents with fever, productive cough
+and shortness of breath. The patient denies chest pain and hemoptysis.
+
+Family history:
+Father had lung cancer.
+
+Hospital course:
+Pulmonary embolism was ruled out. Treated with ceftriaxone and prednisone.
+
+Plan:
+Spirometry in six weeks. Return if you develop confusion.
+"""
+
+result = pipeline.run(text)
+result.to_dir("results")
+result.mentions[["text", "context", "term_id", "term_name", "match_type", "used_as_seed"]]
+```
+
+Show the report, with the branches as trees:
+
+```python
+from IPython.display import Markdown
+
+Markdown(open("results/REPORT.md").read())
+```
+
+Choose a Turtle file from the dropdown and run the cell to download it. `triples.ttl` has the ontology branches
+and their edges; `mentions.ttl` has the mentions, their contexts and their links.
+
+```python
+from google.colab import files
+
+ttl_file = "triples.ttl"  # @param ["triples.ttl", "mentions.ttl"]
+files.download(f"results/{ttl_file}")
+```
+
+Colab runs on Google's servers, so do not use real patient notes there.
+
+## Available ontologies
+
+These are ready to use through the built-in configs:
+
+| Ontology | Used for | `clinical` | `biomedical_literature` | `environmental` |
+|---|---|---|---|---|
+| [MONDO](https://obofoundry.org/ontology/mondo.html) | diseases | ✓ | ✓ | |
+| [HPO](https://obofoundry.org/ontology/hp.html) (`hp`) | signs, symptoms, phenotypes | ✓ | ✓ | |
+| [UBERON](https://obofoundry.org/ontology/uberon.html) | anatomy | ✓ | ✓ | |
+| [NCIT](https://obofoundry.org/ontology/ncit.html) | medications, lab tests, procedures | ✓ | | |
+| [MAxO](https://obofoundry.org/ontology/maxo.html) | treatments | ✓ | | |
+| [GO](https://obofoundry.org/ontology/go.html) | biological processes, molecular functions, cell components | | ✓ | |
+| [ENVO](https://obofoundry.org/ontology/envo.html) | biomes, environmental materials, systems and features | | | ✓ |
+
+You can also use others from the [OBO Foundry](https://obofoundry.org), which lists 193 active ontologies
+(December 2026). `ontoslice list-ontologies` prints them; add `--domain health` to filter. Name the ones you want
+in your own config, with the root term to search under:
+
+```yaml
+name: my_config
+ontologies:
+  doid: {id: doid}            # Human Disease Ontology, latest version
+entity_types:
+  disease: {ontology: doid, roots: [DOID:4]}
+extraction: {mode: dictionary}
+```
+
+Where the list shows `owl` instead of `obo`, give the file name too: `duo: {id: duo, file: duo.owl}`. Large OWL
+files load slowly. For a file of your own, use `{path: my_ontology.obo}`. Not every ontology has been tested.
+SNOMED CT, RxNorm, MedDRA and LOINC are licensed separately and are not supported.
+
 ## Output
 
 | File | Contents |
@@ -62,7 +154,7 @@ result.to_dir("results/")
 | `REPORT.md` | branch table, trees, links to check, unmapped mentions |
 | `mentions.csv`, `mentions.ttl` | every mention with its context, link, method and score |
 | `branches.csv` | branch roots with seed and term counts |
-| `triples.csv`, `triples.ttl` | the edges, with each term's role: `seed`, `branch` or `parent` |
+| `triples.csv`, `triples.ttl` | the edges, with each term's role: `seed`, `branch`, `parent` or `outside` |
 | `<ontology>_seeds.txt`, `_subset.txt`, `robot_commands.sh` | input for [ROBOT](http://robot.obolibrary.org) |
 | `branch_usage.csv`, `term_usage.csv` | with several texts: how many use each branch and term |
 | `run.json` | config, ontology versions and checksums, timings |
@@ -81,6 +173,40 @@ by trust; they are not probabilities. With no good match, the mention is reporte
 
 **Branches.** A branch starts at a child of a split node, such as "Abnormality of the cardiovascular system" in
 HPO. A term with several parents is in every branch it belongs to. `branch_parents` adds levels above the root.
+
+## Sideways links
+
+By default the triples are the hierarchy: `is_a`, and `part_of` for body systems. To also get links such as
+*heart failure — disease_has_location → heart*, name the relations to follow from the terms in the text:
+
+```python
+result = pipeline.run(
+    text,
+    lateral_relations=["disease_has_location", "disease_has_feature"],  # IDs or names; [] = off
+    lateral_depth=1,  # steps sideways from each term
+    complete_lateral="label",  # "none", "label" or "ancestors" (adds the object's own is_a path)
+    keep_incomplete=True,  # keep links whose object is not available
+)
+t = result.triples
+t[t.scope == "branch"]  # the hierarchy, unchanged
+t[t.scope == "lateral"]  # the sideways links
+t[t.status != "complete"]  # links that lead out of the subsets
+```
+
+On the command line: `--lateral disease_has_location,disease_has_feature`. In a config: `lateral: {relations: […]}`,
+where `directions: {has_part: down}` sets which way a relation reads.
+
+| `status` | The object is |
+|---|---|
+| `complete` | in a subset of this run |
+| `object_outside_subset` | a term of a loaded ontology, outside the subsets |
+| `object_not_loaded` | a term of an OBO ontology that is not loaded |
+| `object_external` | not an OBO term, such as a gene |
+| `object_obsolete` | obsolete; `object_replacement` has the current ID if the file gives one |
+| `object_missing` | absent from the ontology that should define it |
+
+`hop` counts the steps from the nearest term in the text. Choose relations with care: some, such as NCIT's
+gene-to-process links, add many rows.
 
 ## Configure
 

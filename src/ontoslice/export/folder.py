@@ -59,6 +59,7 @@ def write_folder(result: Result, folder: Path) -> Path:
         "texts": result.docs,
         "ontologies": {k: {"version": o.version, "sha256": o.sha256} for k, o in result.ontologies.items()},
         "seconds": {k: round(v, 3) for k, v in result.timings.items()},
+        "options": result.options,
         "config": result.config.model_dump(mode="json"),
         "files": sorted([*files, "validation.ttl"]),
     }

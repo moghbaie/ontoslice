@@ -56,6 +56,23 @@ oss:Branch a sh:NodeShape ;
         sh:message "a branch needs exactly one root"
     ] .
 
+# Sideways links need no path to the branch root, but must say how complete they are.
+oss:LateralLink a sh:NodeShape ;
+    sh:targetClass os:LateralLink ;
+    sh:property [
+        sh:path os:status ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "complete" "object_outside_subset" "object_not_loaded" "object_external" "object_obsolete"
+                "object_missing" ) ;
+        sh:message "a lateral link needs exactly one status from the allowed list"
+    ] ;
+    sh:property [
+        sh:path os:hop ; sh:minCount 1 ; sh:minInclusive 1 ;
+        sh:message "a lateral link needs the number of steps from a seed"
+    ] ;
+    sh:property [ sh:path os:subject ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "a lateral link needs one subject" ] ;
+    sh:property [ sh:path os:predicate ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "a lateral link needs one predicate" ] ;
+    sh:property [ sh:path os:object ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "a lateral link needs one object" ] .
+
 oss:Membership a sh:NodeShape ;
     sh:targetClass os:Membership ;
     sh:property [

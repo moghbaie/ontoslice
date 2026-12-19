@@ -40,6 +40,8 @@ def read_version(path: Path) -> str:
 def parse_obo(path: Path, key: str) -> Ontology:
     terms: dict[str, Term] = {}
     alt_ids: dict[str, str] = {}
+    relation_names: dict[str, str] = {}
+    relation = ""
     version = "unversioned"
     term: Term | None = None
     stanza = ""
@@ -54,6 +56,12 @@ def parse_obo(path: Path, key: str) -> Ontology:
             if not stanza:
                 if tag == "data-version":
                     version = short_version(value.strip())
+                continue
+            if stanza == "[Typedef]":
+                if tag == "id":
+                    relation = RELATION_ALIASES.get(value.strip(), value.strip())
+                elif tag == "name":
+                    relation_names[relation] = value.strip()
                 continue
             if stanza != "[Term]":
                 continue
@@ -79,4 +87,4 @@ def parse_obo(path: Path, key: str) -> Ontology:
                 term.obsolete = value.startswith("true")
             elif tag == "replaced_by":
                 term.replaced_by = value.split()[0]
-    return Ontology(key, version, terms, alt_ids, path=str(path))
+    return Ontology(key, version, terms, alt_ids, path=str(path), relation_names=relation_names)

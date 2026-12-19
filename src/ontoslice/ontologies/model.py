@@ -33,6 +33,7 @@ class Ontology:
     alt_ids: dict[str, str] = field(default_factory=dict)
     path: str = ""
     sha256: str = ""
+    relation_names: dict[str, str] = field(default_factory=dict)  # relation ID -> readable name
 
     def __post_init__(self) -> None:
         self.children: dict[str, list[str]] = {}

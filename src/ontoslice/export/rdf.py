@@ -6,12 +6,13 @@ graph store; in OWL they would be existential restrictions. Use the ROBOT export
 
 from __future__ import annotations
 
+from hashlib import sha256
 from typing import TYPE_CHECKING
 from urllib.parse import quote
 
 from rdflib import RDF, RDFS, XSD, Graph, Literal, URIRef
 
-from ..rdfnames import OBO, OS, curie_to_iri, relation_iri
+from ..rdfnames import OBO, OS, curie_to_iri, external_iri, relation_iri
 
 if TYPE_CHECKING:
     from ..result import Result
@@ -58,6 +59,29 @@ def triples_graph(result: Result) -> Graph:
             g.add((subject, relation_iri(relation), obj))
             if relation not in ("is_a", "part_of"):
                 g.add((subject, OS.otherRelation, obj))  # lets shapes follow relations they do not know
+        for e in b.lateral:
+            external = e.status == "object_external"
+            subject, obj = (
+                curie_to_iri(e.subject),
+                external_iri(e.object) if external else curie_to_iri(e.object),
+            )
+            predicate = relation_iri(e.predicate)
+            g.add((subject, predicate, obj))
+            g.add((subject, RDFS.label, Literal(e.subject_label)))
+            if e.object_label:
+                g.add((obj, RDFS.label, Literal(e.object_label)))
+            key = sha256(" ".join((e.subject, e.predicate, e.object)).encode()).hexdigest()[:16]
+            link = URIRef(f"{branch}:lateral:{key}")
+            g.add((link, RDF.type, OS.LateralLink))
+            g.add((link, OS.branch, branch))
+            g.add((link, OS.subject, subject))
+            g.add((link, OS.predicate, predicate))
+            g.add((link, OS.object, obj))
+            g.add((link, OS.status, Literal(e.status)))
+            g.add((link, OS.hop, Literal(e.hop)))
+            g.add((link, OS.direction, Literal(e.direction)))
+            if e.replacement:
+                g.add((link, OS.replacement, curie_to_iri(e.replacement)))
     return g
 
 

@@ -34,6 +34,20 @@ MergeBranchesOption = Annotated[
     bool | None,
     typer.Option("--merge-branches/--no-merge-branches", help="Join branches that share an added parent."),
 ]
+LateralOption = Annotated[
+    str | None,
+    typer.Option(
+        "--lateral", help="Comma-separated relations to follow sideways, e.g. disease_has_location."
+    ),
+]
+LateralDepthOption = Annotated[int | None, typer.Option(min=1, help="Steps sideways from each seed.")]
+CompleteLateralOption = Annotated[
+    str | None, typer.Option(help="What to add about the object of a lateral link: none, label or ancestors.")
+]
+KeepIncompleteOption = Annotated[
+    bool | None,
+    typer.Option("--keep-incomplete/--drop-incomplete", help="Lateral links whose object is not available."),
+]
 
 
 @contextmanager
@@ -66,6 +80,10 @@ def _parents(value: str | None) -> int | str | None:
     if not value.isdigit():
         raise typer.BadParameter("--branch-parents must be 0, a positive number or 'root'")
     return int(value)
+
+
+def _split(value: str | None) -> list[str] | None:
+    return None if value is None else [v.strip() for v in value.split(",") if v.strip()]
 
 
 def _read_texts(path: Path) -> dict[str, str]:
@@ -133,6 +151,10 @@ def run(
     ] = False,
     branch_parents: ParentsOption = None,
     merge_branches: MergeBranchesOption = None,
+    lateral: LateralOption = None,
+    lateral_depth: LateralDepthOption = None,
+    complete_lateral: CompleteLateralOption = None,
+    keep_incomplete: KeepIncompleteOption = None,
     shacl: Annotated[bool | None, typer.Option("--shacl/--no-shacl", help="Validate the output.")] = None,
     shapes: Annotated[str | None, typer.Option(help="Comma-separated shape sets or .ttl files.")] = None,
 ) -> None:
@@ -158,6 +180,10 @@ def run(
                 job,
                 branch_parents=parents,
                 merge_branches=merge_branches,
+                lateral_relations=_split(lateral),
+                lateral_depth=lateral_depth,
+                complete_lateral=complete_lateral,
+                keep_incomplete=keep_incomplete,
                 shacl=shacl,
                 shapes=shapes.split(",") if shapes else None,
             )
@@ -177,6 +203,10 @@ def subset(
     out: OutOption = Path("results"),
     branch_parents: ParentsOption = None,
     merge_branches: MergeBranchesOption = None,
+    lateral: LateralOption = None,
+    lateral_depth: LateralDepthOption = None,
+    complete_lateral: CompleteLateralOption = None,
+    keep_incomplete: KeepIncompleteOption = None,
 ) -> None:
     """Build the subsets for a list of term IDs, without any text."""
     parents = _parents(branch_parents)
@@ -188,7 +218,13 @@ def subset(
         cfg.extraction.mode = "dictionary"  # no text, so no need to load a model
         cfg.linking.embedding = cfg.linking.rerank.enabled = False
         result = Pipeline(cfg).from_ids(
-            filter(None, lines), branch_parents=parents, merge_branches=merge_branches
+            filter(None, lines),
+            branch_parents=parents,
+            merge_branches=merge_branches,
+            lateral_relations=_split(lateral),
+            lateral_depth=lateral_depth,
+            complete_lateral=complete_lateral,
+            keep_incomplete=keep_incomplete,
         )
         result.to_dir(out)
         _summary(result, out)
@@ -234,14 +270,17 @@ def explain(
         )
         typer.echo(f"  used as a seed: {'yes' if m['used_as_seed'] == 'True' else 'no'}")
     below: dict[str, list[dict[str, str]]] = {}
+    lateral = [e for e in tables["triples"] if e.get("scope") == "lateral" and e["object"] == term]
     for edge in tables["triples"]:
+        if edge.get("scope") == "lateral":
+            continue
         below.setdefault(edge["object"], []).append(edge)
     seeds: dict[str, str] = {}
     seen, stack = {term}, [term]
     while stack:
         for edge in below.get(stack.pop(), ()):
             if edge["subject_role"] == "seed":
-                seeds[edge["subject"]] = edge["subject_name"]
+                seeds[edge["subject"]] = edge["subject_label"]
             if edge["subject"] not in seen:
                 seen.add(edge["subject"])
                 stack.append(edge["subject"])
@@ -249,7 +288,13 @@ def explain(
         typer.echo(f"{term} is above these terms from the text:")
         for seed, name in sorted(seeds.items()):
             typer.echo(f"  {seed} {name}")
-    if not direct and not seeds:
+    if lateral:
+        typer.echo(f"{term} is linked to sideways from:")
+        for line in dict.fromkeys(
+            f"  {e['subject']} {e['subject_label']} ({e['predicate']})" for e in lateral
+        ):
+            typer.echo(line)
+    if not direct and not seeds and not lateral:
         typer.echo(f"{term} is not in this output")
         raise typer.Exit(1)
 
