@@ -27,6 +27,7 @@ Context = Literal["affirmed", "negated", "hypothetical", "planned", "historical"
 CONTEXTS: tuple[Context, ...] = (
     "affirmed", "negated", "hypothetical", "planned", "historical", "other_person",
 )  # fmt: skip
+Prune = Literal["none", "chains"]
 BranchParents = Annotated[int, Field(ge=0)] | Literal["root"]
 
 
@@ -168,6 +169,7 @@ class Config(_Model):
     branches: dict[str, BranchRule] = {}
     branch_parents: BranchParents = 0
     merge_branches: bool = False
+    prune: Prune = "none"  # "chains" leaves out in-between terms
     relations: list[str] = ["is_a"]
     lateral: Lateral = Lateral()
     validation: Validation = Validation()

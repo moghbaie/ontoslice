@@ -131,7 +131,7 @@ class LateralFinder:
     def find(self, branch: Branch, inside: set[str]) -> list[LateralEdge]:
         """The links of one branch. `inside` holds the terms of all subsets of the run."""
         found: dict[tuple[str, str, str], LateralEdge] = {}
-        present = set(branch.edges)
+        present = {*branch.edges, *branch.removed_edges}  # a pruned edge must not return sideways
 
         def add(source: Ontology, s: str, p: str, o: str, hop: int) -> str:
             status, replacement = self._classify(source, o, inside)

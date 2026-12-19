@@ -25,7 +25,7 @@ BRANCH_COLUMNS = [
 TRIPLE_COLUMNS = [
     "ontology", "branch_root", "subject", "subject_label", "subject_role", "predicate", "predicate_label",
     "object", "object_label", "object_role", "scope", "status", "direction", "hop", "object_prefix",
-    "object_replacement",
+    "object_replacement", "inferred", "via",
 ]  # fmt: skip
 
 
@@ -87,7 +87,8 @@ class Result:
     def triples(self) -> pd.DataFrame:
         """Every edge of every branch. An edge in two branches has a row for each.
 
-        Rows with scope "branch" form the hierarchy; "lateral" rows are the sideways links.
+        Rows with scope "branch" form the hierarchy; "lateral" rows are the sideways links. An `inferred`
+        row is a link made by pruning; `via` has the terms it skips.
         """
         rows: list[list[object]] = []
         names = {k: o.relation_names for k, o in self.ontologies.items()}
@@ -96,9 +97,12 @@ class Result:
             name = self.ontologies[b.ontology].name
             hops = b.hops()
             for s, p, o in b.edges:
+                paths = b.inferred.get((s, p, o), [])
+                hop = hops[s] + 1 + min(map(len, paths), default=0)
+                via = " ".join(dict.fromkeys(t for path in paths for t in path))
                 rows.append(
                     [b.ontology, b.root_id, s, name(s), b.roles[s], p, _readable(p), o, name(o), b.roles[o],
-                     "branch", COMPLETE, "up", hops[s] + 1, prefix_of(o), ""]
+                     "branch", COMPLETE, "up", hop, prefix_of(o), "", bool(paths), via]
                 )  # fmt: skip
             for e in b.lateral:
                 # A term of the text stays a "seed" where it is linked to from another branch.
@@ -109,7 +113,7 @@ class Result:
                     [e.ontology, b.root_id, e.subject, e.subject_label, subject_role, e.predicate,
                      _readable(names[e.ontology].get(e.predicate, e.predicate)), e.object,
                      e.object_label, object_role, "lateral", e.status, e.direction, e.hop,
-                     prefix_of(e.object), e.replacement]
+                     prefix_of(e.object), e.replacement, False, ""]
                 )  # fmt: skip
         return pd.DataFrame(rows, columns=TRIPLE_COLUMNS)
 

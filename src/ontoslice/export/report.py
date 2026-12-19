@@ -32,13 +32,16 @@ def tree(branch: Branch, names: dict[str, str]) -> list[str]:
     lines = [f"- _{names[t]}_ `{t}` (parent)" for t in parents]
     done: set[str] = set()
 
-    def show(term: str, relation: str, depth: int) -> None:
+    def show(term: str, relation: str, depth: int, above: str = "") -> None:
         mark = "**" if branch.roles[term] == "seed" else ""
         line = f"{'  ' * depth}- {mark}{names[term]}{mark} `{term}`"
         if mark:
             line += " ●"
         if relation not in ("", "is_a"):
             line += f" ({relation})"
+        if paths := branch.inferred.get((term, relation, above)):
+            skipped = len({t for path in paths for t in path})
+            line += f" (inferred, skips {skipped} term{'s' if skipped > 1 else ''})"
         below = [c for c in children.get(term, ()) if branch.roles[c[1]] != "parent"]
         if term in done and below:
             lines.append(line + " (shown above)")
@@ -46,7 +49,7 @@ def tree(branch: Branch, names: dict[str, str]) -> list[str]:
         done.add(term)
         lines.append(line)
         for rel, child in sorted(below, key=lambda c: (names[c[1]], c[0])):
-            show(child, rel, depth + 1)
+            show(child, rel, depth + 1, term)
 
     show(branch.root_id, "", 0)
     return lines
@@ -105,6 +108,8 @@ def build_report(result: Result) -> str:
         lines += ["## Use across texts", ""]
         lines += _table(["ontology", "root", "name", "texts"], result.usage[0].itertuples(index=False))
     lines += ["## Trees", "", "Terms found in the text are bold and marked ●.", ""]
+    if pruned := sum(len(s.pruned) for s in result.subsets.values()):
+        lines += [f"Pruning left out {pruned} in-between terms; links that skip any are marked inferred.", ""]
     for b in result.branches:
         onto = result.ontologies[b.ontology]
         lines += [f"### {b.ontology}: {b.root_name} (`{b.root_id}`)", ""]

@@ -73,6 +73,14 @@ oss:LateralLink a sh:NodeShape ;
     sh:property [ sh:path os:predicate ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "a lateral link needs one predicate" ] ;
     sh:property [ sh:path os:object ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "a lateral link needs one object" ] .
 
+# Links made by pruning must say what they skip.
+oss:InferredLink a sh:NodeShape ;
+    sh:targetClass os:InferredLink ;
+    sh:property [ sh:path os:subject ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "an inferred link needs one subject" ] ;
+    sh:property [ sh:path os:predicate ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "an inferred link needs one predicate" ] ;
+    sh:property [ sh:path os:object ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "an inferred link needs one object" ] ;
+    sh:property [ sh:path os:via ; sh:minCount 1 ; sh:message "an inferred link needs the terms it skips" ] .
+
 oss:Membership a sh:NodeShape ;
     sh:targetClass os:Membership ;
     sh:property [

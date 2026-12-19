@@ -176,6 +176,20 @@ pipeline.run(text, complete_lateral="ancestors")  # add the is_a path of each li
 
 Bookkeeping relations are skipped unless you name them. One of them, `excluded_subClassOf`, means "is *not* a kind of".
 
+### Shorter branches
+
+`prune="chains"` (`--prune chains`, or `prune: chains` in a config) leaves out the in-between terms of each branch,
+so *type 2 diabetes mellitus → diabetes mellitus → … → digestive system disorder* becomes one link. This needs a
+version later than 0.1.0.
+
+```python
+pipeline.run(text, prune="chains")
+```
+
+Terms found in the text, branch roots, added parents and forks always stay. A link that skips terms follows from
+the ontology but is not stated in it, so it has `inferred` set to true and the skipped terms in `via`. `hop` still
+counts every step. Pruning is off by default, and does not change what the ROBOT commands extract.
+
 ## Output files
 
 | File | Contents |

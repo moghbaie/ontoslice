@@ -39,6 +39,9 @@ MergeBranchesOption = Annotated[
     bool | None,
     typer.Option("--merge-branches/--no-merge-branches", help="Join branches that share an added parent."),
 ]
+PruneOption = Annotated[
+    str | None, typer.Option("--prune", help="chains: leave out in-between terms of each branch; or none.")
+]
 LateralOption = Annotated[
     str | None,
     typer.Option(
@@ -189,6 +192,7 @@ def run(
     ] = False,
     branch_parents: ParentsOption = None,
     merge_branches: MergeBranchesOption = None,
+    prune: PruneOption = None,
     lateral: LateralOption = None,
     lateral_depth: LateralDepthOption = None,
     complete_lateral: CompleteLateralOption = None,
@@ -218,6 +222,7 @@ def run(
                 job,
                 branch_parents=parents,
                 merge_branches=merge_branches,
+                prune=prune,
                 lateral_relations=lateral if lateral in ("all", "none") else _split(lateral),
                 lateral_depth=lateral_depth,
                 complete_lateral=complete_lateral,
@@ -243,6 +248,7 @@ def subset(
     out: OutOption = Path("results"),
     branch_parents: ParentsOption = None,
     merge_branches: MergeBranchesOption = None,
+    prune: PruneOption = None,
     lateral: LateralOption = None,
     lateral_depth: LateralDepthOption = None,
     complete_lateral: CompleteLateralOption = None,
@@ -261,6 +267,7 @@ def subset(
             filter(None, lines),
             branch_parents=parents,
             merge_branches=merge_branches,
+            prune=prune,
             lateral_relations=lateral if lateral in ("all", "none") else _split(lateral),
             lateral_depth=lateral_depth,
             complete_lateral=complete_lateral,
@@ -334,10 +341,18 @@ def explain(
             f"  {e['subject']} {e['subject_label']} ({e['predicate']})" for e in lateral
         ):
             typer.echo(line)
+    skipping = [e for e in tables["triples"] if term in (e.get("via") or "").split()]
+    if skipping:
+        typer.echo(f"{term} was left out by pruning from these links:")
+        for line in dict.fromkeys(
+            f"  {e['subject']} {e['subject_label']} ({e['predicate']}) {e['object']} {e['object_label']}"
+            for e in skipping
+        ):
+            typer.echo(line)
     given = not direct and any(term in b["seeds"].split() for b in tables["branches"])
     if given:
         typer.echo(f"{term} is one of the term IDs the subsets were built from")
-    if not direct and not seeds and not lateral and not given:
+    if not direct and not seeds and not lateral and not skipping and not given:
         typer.echo(f"{term} is not in this output")
         raise typer.Exit(1)
 

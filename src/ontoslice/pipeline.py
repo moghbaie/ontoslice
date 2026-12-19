@@ -21,6 +21,7 @@ from .ontologies.model import Ontology
 from .result import Result
 from .subset.build import Subset, build_subset
 from .subset.lateral import add_lateral
+from .subset.prune import collapse_chains
 from .text.context import ContextTagger
 from .text.split import split_text
 
@@ -92,10 +93,17 @@ class Pipeline:
             raise ConfigError(f"lateral options are not valid: {problems}") from e
 
     def _subsets(
-        self, seeds: dict[str, set[str]], parents: int | str | None, merge: bool | None, lateral: Lateral
+        self,
+        seeds: dict[str, set[str]],
+        parents: int | str | None,
+        merge: bool | None,
+        prune: str | None,
+        lateral: Lateral,
     ) -> dict[str, Subset]:
         if parents is not None and parents != "root" and (not isinstance(parents, int) or parents < 0):
             raise ConfigError(f"branch_parents must be 0, a positive number or 'root', not {parents!r}")
+        if prune not in (None, "none", "chains"):
+            raise ConfigError(f"prune must be 'none' or 'chains', not {prune!r}")
         relations = tuple(self.config.relations)
         subsets = {}
         for key, onto in self.ontologies.items():
@@ -116,6 +124,8 @@ class Pipeline:
                 self.config.parents_for(key) if parents is None else parents,
                 self.config.merge_branches if merge is None else merge,
             )
+            if (prune or self.config.prune) == "chains":
+                collapse_chains(subsets[key])
         add_lateral(subsets, self.ontologies, lateral)
         return subsets
 
@@ -125,6 +135,7 @@ class Pipeline:
         *,
         branch_parents: int | str | None = None,
         merge_branches: bool | None = None,
+        prune: str | None = None,
         lateral_relations: list[str] | str | None = None,
         lateral_depth: int | None = None,
         complete_lateral: str | None = None,
@@ -136,6 +147,7 @@ class Pipeline:
 
         Options left at None come from the config. Sideways links, such as disease_has_location, are
         included unless `lateral_relations` is [] or "none"; it can also list the relations to follow.
+        `prune="chains"` leaves out the in-between terms of each branch, and marks the links that skip them.
         """
         lateral = self._lateral(lateral_relations, lateral_depth, complete_lateral, keep_incomplete)
         started = time.perf_counter()
@@ -146,9 +158,9 @@ class Pipeline:
         for m in mentions:
             if m.link and m.context in self.config.context.subset_contexts:
                 seeds.setdefault(self.config.entity_types[m.entity_type].ontology, set()).add(m.link.term_id)
-        subsets = self._subsets(seeds, branch_parents, merge_branches, lateral)
+        subsets = self._subsets(seeds, branch_parents, merge_branches, prune, lateral)
         result = Result(self.config, self.ontologies, subsets, mentions, list(docs))
-        result.options = self._options(branch_parents, merge_branches, lateral)
+        result.options = self._options(branch_parents, merge_branches, prune, lateral)
         result.timings = {
             "load": self.load_seconds,
             "extract_and_link": extracted - started,
@@ -164,6 +176,7 @@ class Pipeline:
         *,
         branch_parents: int | str | None = None,
         merge_branches: bool | None = None,
+        prune: str | None = None,
         lateral_relations: list[str] | str | None = None,
         lateral_depth: int | None = None,
         complete_lateral: str | None = None,
@@ -179,17 +192,20 @@ class Pipeline:
             else:
                 raise ConfigError(f"{term_id} is not in any of: {', '.join(self.ontologies)}")
         lateral = self._lateral(lateral_relations, lateral_depth, complete_lateral, keep_incomplete)
-        subsets = self._subsets(seeds, branch_parents, merge_branches, lateral)
+        subsets = self._subsets(seeds, branch_parents, merge_branches, prune, lateral)
         result = Result(self.config, self.ontologies, subsets, [], [])
-        result.options = self._options(branch_parents, merge_branches, lateral)
+        result.options = self._options(branch_parents, merge_branches, prune, lateral)
         return result
 
-    def _options(self, parents: int | str | None, merge: bool | None, lateral: Lateral) -> dict[str, object]:
+    def _options(
+        self, parents: int | str | None, merge: bool | None, prune: str | None, lateral: Lateral
+    ) -> dict[str, object]:
         """What was really used, for run.json: the config may have been overridden."""
         levels = {k: self.config.parents_for(k) if parents is None else parents for k in self.ontologies}
         return {
             "branch_parents": levels,
             "merge_branches": self.config.merge_branches if merge is None else merge,
+            "prune": prune or self.config.prune,
             "lateral": lateral.model_dump(),
         }
 
@@ -200,6 +216,7 @@ def run(
     *,
     branch_parents: int | str | None = None,
     merge_branches: bool | None = None,
+    prune: str | None = None,
     lateral_relations: list[str] | str | None = None,
     lateral_depth: int | None = None,
     complete_lateral: str | None = None,
@@ -212,6 +229,7 @@ def run(
         text,
         branch_parents=branch_parents,
         merge_branches=merge_branches,
+        prune=prune,
         lateral_relations=lateral_relations,
         lateral_depth=lateral_depth,
         complete_lateral=complete_lateral,

@@ -10,6 +10,8 @@ description: Find which parts of biomedical ontologies (MONDO, HPO, UBERON, NCIT
 3. Read `OUT/REPORT.md`. Tell the user about "Links to check" and "Unmapped mentions"; do not present `close`
    or `broader` matches as exact.
 4. In `OUT/triples.csv`, a `status` other than `complete` means the object lies outside the text's subsets; say so.
+   With `--prune chains`, rows with `inferred` true skip the terms in `via`; do not present them as stated in the
+   ontology.
 5. To justify a term, run `ontoslice explain OUT --term ID`.
 
 Output quotes the source text. Do not upload it if the text is sensitive.

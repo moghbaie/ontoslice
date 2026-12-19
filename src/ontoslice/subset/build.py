@@ -27,6 +27,12 @@ class Branch:
     edges: list[Edge]
     kind: str = "split"  # split | system | other | merged
     lateral: list[LateralEdge] = field(default_factory=list)  # sideways links, when asked for
+    # Filled in by pruning: the terms each inferred edge skips (one entry per path), what was removed,
+    # and the hops of the whole branch.
+    inferred: dict[Edge, list[tuple[str, ...]]] = field(default_factory=dict)
+    pruned: list[str] = field(default_factory=list)
+    removed_edges: list[Edge] = field(default_factory=list)
+    distances: dict[str, int] | None = None
 
     @property
     def seeds(self) -> list[str]:
@@ -38,7 +44,9 @@ class Branch:
         return sorted(t for t, role in self.roles.items() if role != "parent")
 
     def hops(self) -> dict[str, int]:
-        """Steps from the nearest seed up to each term."""
+        """Steps in the ontology from the nearest seed up to each term."""
+        if self.distances is not None:
+            return self.distances
         up: dict[str, list[str]] = {}
         for s, _, o in self.edges:
             up.setdefault(s, []).append(o)
@@ -65,6 +73,7 @@ class Subset:
     seeds: set[str]
     terms: set[str]
     branches: list[Branch] = field(default_factory=list)
+    pruned: set[str] = field(default_factory=set)  # terms that pruning removed from every branch
 
 
 def parents_above(onto: Ontology, root: str, levels: int | str) -> set[str]:

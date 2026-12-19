@@ -59,6 +59,16 @@ def triples_graph(result: Result) -> Graph:
             g.add((subject, relation_iri(relation), obj))
             if relation not in ("is_a", "part_of"):
                 g.add((subject, OS.otherRelation, obj))  # lets shapes follow relations they do not know
+        for (s, relation, o), paths in b.inferred.items():
+            key = sha256(" ".join((s, relation, o)).encode()).hexdigest()[:16]
+            link = URIRef(f"{branch}:inferred:{key}")
+            g.add((link, RDF.type, OS.InferredLink))
+            g.add((link, OS.branch, branch))
+            g.add((link, OS.subject, curie_to_iri(s)))
+            g.add((link, OS.predicate, relation_iri(relation)))
+            g.add((link, OS.object, curie_to_iri(o)))
+            for skipped in {t for path in paths for t in path}:
+                g.add((link, OS.via, curie_to_iri(skipped)))
         for e in b.lateral:
             external = e.status == "object_external"
             subject, obj = (
