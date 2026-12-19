@@ -1,0 +1,11 @@
+History of present illness:
+A 34-year-old with a history of [[asthma|disease|historical|MONDO:0004979]] presents with two days of [[wheezing|sign or symptom|affirmed|HP:0030828]] and [[dry cough|sign or symptom|affirmed|HP:0031246]]. The patient denies [[fever|sign or symptom|negated|HP:0001945]], [[chills|sign or symptom|negated|HP:0025143]] or [[hemoptysis|sign or symptom|negated|HP:0002105]].
+
+Family history:
+Brother with [[epilepsy|disease|other_person|MONDO:0005027]].
+
+Hospital course:
+Given nebulized [[albuterol|medication|affirmed|NCIT:C215]] and oral [[prednisone|medication|affirmed|NCIT:C770]]. [[Chest X-ray|procedure|affirmed|NCIT:C38103]] showed no [[pneumonia|disease|negated|MONDO:0005249]].
+
+Plan:
+[[Spirometry|procedure|planned|NCIT:C85397]] in four weeks. Return if you develop severe [[shortness of breath|sign or symptom|hypothetical|HP:0002094]].

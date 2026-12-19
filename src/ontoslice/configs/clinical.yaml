@@ -1,0 +1,43 @@
+# Clinical notes. Entity types are in order of priority: where a phrase fits several equally well, the first wins.
+name: clinical
+ontologies:
+  mondo:  {source: obo, id: mondo, version: "2026-12-01"}
+  hp:     {source: obo, id: hp, version: "2026-12-09"}
+  uberon: {source: obo, id: uberon, version: "2026-11-05", file: uberon-basic.obo}
+  ncit:   {source: obo, id: ncit, version: "2026-03-19"}
+  maxo:   {source: obo, id: maxo, version: "2026-01-15"}
+
+entity_types:
+  disease:              {ontology: mondo, roots: [MONDO:0000001], exclude: [MONDO:0005583]}  # not animal disease
+  sign or symptom:      {ontology: hp, roots: [HP:0000118]}
+  laboratory test:      {ontology: ncit, roots: [NCIT:C25294]}
+  medication:           {ontology: ncit, roots: [NCIT:C1908]}
+  procedure:            {ontology: ncit, roots: [NCIT:C25218]}
+  anatomical structure: {ontology: uberon, roots: [UBERON:0001062]}
+  treatment:            {ontology: maxo, roots: [MAXO:0000001]}
+
+branches:
+  mondo:  {split_at: [MONDO:7770006, MONDO:7770007]}
+  hp:     {split_at: [HP:0000118]}
+  uberon: {group_by: part_of, systems: [UBERON:0004535, UBERON:0001004, UBERON:0001008]}
+
+branch_parents: 0
+relations: [is_a]
+
+extraction:
+  mode: both
+  gliner_model: urchade/gliner_medium-v2.1
+  threshold: 0.4
+  stoplist: [discharge, base, bases, admission, response, history, plan, studies, hospital, repeat, synthetic,
+             low, high, mild, moderate, severe, infusion]
+linking:
+  fuzzy_cutoff: 88
+  blocks:
+    # Hypokinesis of the heart wall is an echo finding; HP:0002375 is the movement disorder.
+    - term: HP:0002375
+      when: '\b(global|regional|segmental|wall|ventric\w*|LV|RV|septal|apical|inferior|echo\w*|ejection)\b'
+context:
+  rules: clinical
+  subset_contexts: [affirmed, historical, planned]
+abbreviations: clinical.tsv
+validation: {shacl: false, shapes: [core, clinical], fail_on: violation}

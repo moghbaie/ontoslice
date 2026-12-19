@@ -1,0 +1,53 @@
+# abbreviation	expansion	(broader)
+A1c	hemoglobin A1C measurement
+AF	atrial fibrillation
+AFib	atrial fibrillation
+AKI	acute kidney injury
+BMP	basic metabolic panel
+BNP	brain natriuretic peptide measurement
+CABG	coronary artery bypass grafting
+CAD	coronary artery disorder
+CBC	complete blood count
+CHF	congestive heart failure
+CKD	chronic kidney disease
+COPD	chronic obstructive pulmonary disease
+CP	chest pain
+CVA	stroke disorder
+CXR	chest radiography
+DM2	type 2 diabetes mellitus
+DOE	exertional dyspnea
+DVT	deep vein thrombosis
+echo	echocardiography test
+echocardiogram	echocardiography test
+ECG	electrocardiography
+EKG	electrocardiography
+GERD	gastroesophageal reflux disease
+HbA1c	hemoglobin A1C measurement
+HFpEF	heart failure	broader
+HFrEF	heart failure	broader
+HLD	hyperlipidemia
+HTN	hypertensive disorder
+JVD	jugular venous distention
+LE	lower extremity
+LV	left ventricle
+LVH	left ventricular hypertrophy
+MI	myocardial infarction
+N/V	nausea and vomiting
+OSA	obstructive sleep apnea syndrome
+PCI	percutaneous coronary intervention
+PE	pulmonary embolism
+PND	paroxysmal nocturnal dyspnea
+RV	right ventricle
+SOB	dyspnea
+T1DM	type 1 diabetes mellitus
+T2DM	type 2 diabetes mellitus
+TIA	transient ischemic attack
+UTI	urinary tract infection
+CT	computed tomography
+MRI	magnetic resonance imaging
+# Analytes whose bare name means the test in a clinical note, not the substance.
+creatinine	creatinine measurement
+ferritin	ferritin measurement
+glucose	glucose measurement
+hemoglobin	hemoglobin measurement
+troponin	troponin measurement

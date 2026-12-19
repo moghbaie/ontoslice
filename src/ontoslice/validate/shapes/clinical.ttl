@@ -1,0 +1,70 @@
+# Shapes for the built-in `clinical` config: each entity type links inside its own branch.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix os: <https://github.com/moghbaie/ontoslice/vocab#> .
+@prefix osc: <https://github.com/moghbaie/ontoslice/shapes/clinical#> .
+
+osc: a owl:Ontology ;
+    sh:declare
+        [ sh:prefix "os" ; sh:namespace "https://github.com/moghbaie/ontoslice/vocab#"^^xsd:anyURI ],
+        [ sh:prefix "obo" ; sh:namespace "http://purl.obolibrary.org/obo/"^^xsd:anyURI ] .
+
+osc:EntityType a sh:NodeShape ;
+    sh:targetClass os:Mention ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "a disease mention must link to a term under MONDO:0000001 (disease)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "disease" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:MONDO_0000001 }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "a symptom mention must link to a term under HP:0000118 (Phenotypic abnormality)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "sign or symptom" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:HP_0000118 }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "an anatomy mention must link to a term under UBERON:0001062 (anatomical entity)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "anatomical structure" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:UBERON_0001062 }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "a medication mention must link to a term under NCIT:C1908 (Drug, Food, Chemical or Biomedical Material)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "medication" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:NCIT_C1908 }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "a procedure mention must link to a term under NCIT:C25218 (Clinical Intervention or Procedure)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "procedure" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:NCIT_C25218 }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "a laboratory test mention must link to a term under NCIT:C25294 (Laboratory Procedure)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "laboratory test" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:NCIT_C25294 }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes osc: ;
+        sh:message "a treatment mention must link to a term under MAXO:0000001 (medical action)" ;
+        sh:select """SELECT $this WHERE {
+            $this os:entityType "treatment" ; os:linkedTerm ?t .
+            FILTER NOT EXISTS { ?t os:selfOrAncestor obo:MAXO_0000001 }
+        }"""
+    ] .

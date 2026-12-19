@@ -1,0 +1,12 @@
+# Environmental and ecological text.
+name: environmental
+ontologies:
+  envo: {source: obo, id: envo, version: "2026-10-23"}
+entity_types:
+  biome:                  {ontology: envo, roots: [ENVO:00000428]}
+  environmental material: {ontology: envo, roots: [ENVO:00010483]}
+  environmental system:   {ontology: envo, roots: [ENVO:01000254]}
+  environmental feature:  {ontology: envo, roots: [ENVO:01000813]}
+relations: [is_a, part_of]
+context:
+  rules: general

@@ -1,0 +1,19 @@
+# Papers and abstracts.
+name: biomedical_literature
+ontologies:
+  mondo:  {source: obo, id: mondo, version: "2026-12-01"}
+  hp:     {source: obo, id: hp, version: "2026-12-09"}
+  go:     {source: obo, id: go, file: go-basic.obo}  # GO has no dated PURLs; the version used is in run.json
+  uberon: {source: obo, id: uberon, version: "2026-11-05", file: uberon-basic.obo}
+entity_types:
+  disease:              {ontology: mondo, roots: [MONDO:0000001]}
+  phenotype:            {ontology: hp, roots: [HP:0000118]}
+  biological process:   {ontology: go, roots: [GO:0008150]}
+  molecular function:   {ontology: go, roots: [GO:0003674]}
+  cellular component:   {ontology: go, roots: [GO:0005575]}
+  anatomical structure: {ontology: uberon, roots: [UBERON:0001062]}
+branches:
+  mondo: {split_at: [MONDO:7770006, MONDO:7770007]}
+context:
+  rules: general
+  subset_contexts: [affirmed, historical, planned]

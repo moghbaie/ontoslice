@@ -1,0 +1,9 @@
+Chief complaint: [[nausea|sign or symptom|affirmed|HP:0002018]] and [[vomiting|sign or symptom|affirmed|HP:0002013]]
+
+HPI: The patient has [[type 1 diabetes|disease|affirmed|MONDO:0005147]] and ran out of [[insulin glargine|medication|affirmed|NCIT:C47564]] last week. Reports [[polyuria|sign or symptom|affirmed|HP:0000103]], [[belly pain|sign or symptom|affirmed|HP:0002027]] and [[blurry vision|sign or symptom|affirmed|HP:0000622]]. No [[confusion|sign or symptom|negated|HP:0001289]].
+
+Assessment: [[Diabetic ketoacidosis|disease|affirmed|MONDO:0012819]], likely triggered by a [[UTI|disease|affirmed|MONDO:0100338]].
+
+Labs: [[Urinalysis|laboratory test|affirmed|NCIT:C17241]] positive for nitrites.
+
+Plan: [[insulin|medication|planned|NCIT:C2271]] infusion, hourly [[glucose|laboratory test|planned|NCIT:C105585]] checks.

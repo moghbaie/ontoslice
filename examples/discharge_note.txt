@@ -1,0 +1,40 @@
+DISCHARGE SUMMARY (synthetic example; not a real patient)
+
+Chief complaint: SOB and leg swelling
+
+History of present illness:
+The patient is a 67-year-old with T2DM, HTN and chronic kidney disease who presents with three
+weeks of worsening shortness of breath, orthopnea and fatigue. The patient denies fever, cough
+or chest pain. There is no history of myocardial infarction.
+
+Past medical history:
+- Type 2 diabetes mellitus
+- Hypertension
+- Stage 3 chronic kidney disease
+- Atrial fibrillation
+
+Family history:
+Mother had breast cancer. Father died of stroke.
+
+Physical examination:
+Bilateral pitting edema to the knees. Crackles at both lung bases. No jugular venous distention.
+
+Studies:
+Echocardiography showed global hypokinesis with an ejection fraction of 30%, consistent with HFrEF.
+The left ventricle was dilated. Chest X-ray showed pleural effusion. BNP was elevated, and
+hemoglobin A1c was 8.2%. Creatinine was 1.9 mg/dL.
+
+Hospital course:
+The patient was treated with intravenous furosemide, with good response. Pneumonia was ruled out.
+
+Discharge medications:
+1. Furosemide 40 mg daily
+2. Lisinopril 10 mg daily
+3. Metformin 500 mg twice daily
+4. Apixaban 5 mg twice daily
+
+Plan:
+Cardiac rehabilitation and a repeat echocardiogram in six weeks.
+
+Return precautions:
+Return to the hospital if you develop chest pain, syncope or worsening shortness of breath.

@@ -1,0 +1,45 @@
+format-version: 1.2
+data-version: uberon/releases/2026-11-05/uberon-basic.owl
+
+[Term]
+id: UBERON:0001062
+name: anatomical entity
+
+[Term]
+id: UBERON:0000061
+name: anatomical structure
+is_a: UBERON:0001062
+
+[Term]
+id: UBERON:0000467
+name: anatomical system
+is_a: UBERON:0000061
+
+[Term]
+id: UBERON:0004535
+name: cardiovascular system
+is_a: UBERON:0000467
+
+[Term]
+id: UBERON:0000948
+name: heart
+is_a: UBERON:0000061
+relationship: BFO:0000050 UBERON:0004535 {source="test"} ! cardiovascular system
+
+[Term]
+id: UBERON:0002084
+name: heart left ventricle
+synonym: "left ventricle" EXACT []
+is_a: UBERON:0000061
+relationship: part_of UBERON:0000948 ! heart
+
+[Term]
+id: UBERON:0002103
+name: hindlimb
+synonym: "leg" RELATED []
+is_a: UBERON:0000061
+
+[Term]
+id: UBERON:0001465
+name: knee
+is_a: UBERON:0000061

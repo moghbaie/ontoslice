@@ -1,0 +1,10 @@
+Past medical history:
+- [[Hypothyroidism|disease|historical|MONDO:0005420]]
+- [[GERD|disease|historical|MONDO:0007186]]
+
+Medications:
+- [[Levothyroxine|medication|affirmed|NCIT:C62080]] 75 mcg daily
+- [[Omeprazole|medication|affirmed|NCIT:C716]] 20 mg daily
+
+Assessment and plan:
+Several months of [[tiredness|sign or symptom|affirmed|HP:0012378]] and [[pallor|sign or symptom|affirmed|HP:0000980]], without [[black stools|sign or symptom|negated|HP:0002249]] or [[weight loss|sign or symptom|negated|HP:0001824]]. Low [[ferritin|laboratory test|affirmed|NCIT:C74737]], in keeping with [[iron deficiency anaemia|disease|affirmed|MONDO:0001356]]. Start [[ferrous sulfate|medication|planned|NCIT:C29049]]. Scheduled for [[colonoscopy|procedure|planned|NCIT:C16450]].

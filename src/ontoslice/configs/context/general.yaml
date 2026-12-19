@@ -1,0 +1,13 @@
+# Negation and hypothesis rules for running prose (papers, reports).
+triggers:
+  negated:
+    forward: ["no", "not", "without", "absence of", "absent", "lack of", "lacks", "lacking", "no evidence of",
+              "negative for", "free of", "never", "neither", "nor", "excluding", "failed to show"]
+    backward: ["was absent", "were absent", "is absent", "are absent", "was not observed", "were not observed",
+               "not detected", "was excluded", "were excluded", "was ruled out"]
+  hypothetical:
+    forward: ["if", "whether", "risk of", "risk for", "in case of", "hypothesized"]
+pseudo: ["not only", "no increase", "no change", "no difference", "not necessarily", "no longer than", "no doubt",
+         "without doubt", "not limited to", "whether or not"]
+terminators: ["but", "however", "although", "though", "except", "whereas", "yet", "nevertheless", ";"]
+sections: {}

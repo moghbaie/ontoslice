@@ -1,0 +1,94 @@
+# Shapes every ontoslice run can be checked against.
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix os: <https://github.com/moghbaie/ontoslice/vocab#> .
+@prefix oss: <https://github.com/moghbaie/ontoslice/shapes/core#> .
+
+oss: a owl:Ontology ;
+    sh:declare
+        [ sh:prefix "os" ; sh:namespace "https://github.com/moghbaie/ontoslice/vocab#"^^xsd:anyURI ],
+        [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ],
+        [ sh:prefix "obo" ; sh:namespace "http://purl.obolibrary.org/obo/"^^xsd:anyURI ] .
+
+oss:Mention a sh:NodeShape ;
+    sh:targetClass os:Mention ;
+    sh:property [
+        sh:path os:context ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:in ( "affirmed" "negated" "hypothetical" "planned" "historical" "other_person" ) ;
+        sh:message "a mention needs exactly one context from the allowed list"
+    ] ;
+    sh:property [
+        sh:path os:linkedTerm ; sh:maxCount 1 ;
+        sh:message "a mention may link to at most one term"
+    ] ;
+    sh:sparql [
+        sh:prefixes oss: ;
+        sh:message "a negated, hypothetical or other-person mention is used as a seed" ;
+        sh:select """SELECT $this WHERE {
+            $this os:usedAsSeed true ; os:context ?c .
+            FILTER (?c IN ("negated", "hypothetical", "other_person"))
+        }"""
+    ] .
+
+oss:Link a sh:NodeShape ;
+    sh:targetSubjectsOf os:linkedTerm ;
+    sh:property [ sh:path os:matchMethod ; sh:minCount 1 ; sh:message "a link needs a match method" ] ;
+    sh:property [
+        sh:path os:score ; sh:minCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 1 ;
+        sh:message "a link needs a score between 0 and 1"
+    ] ;
+    sh:property [ sh:path os:ontologyVersion ; sh:minCount 1 ; sh:message "a link needs an ontology version" ] .
+
+oss:LinkedTerm a sh:NodeShape ;
+    sh:targetObjectsOf os:linkedTerm, os:term ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:message "a term needs a label" ] ;
+    sh:property [
+        sh:path os:inOntology ; sh:minCount 1 ; sh:class os:Ontology ;
+        sh:message "a term must belong to a declared ontology"
+    ] .
+
+oss:Branch a sh:NodeShape ;
+    sh:targetClass os:Branch ;
+    sh:property [
+        sh:path os:root ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "a branch needs exactly one root"
+    ] .
+
+oss:Membership a sh:NodeShape ;
+    sh:targetClass os:Membership ;
+    sh:property [
+        sh:path os:role ; sh:minCount 1 ; sh:in ( "seed" "branch" "parent" ) ;
+        sh:message "a term's role in a branch must be seed, branch or parent"
+    ] ;
+    sh:sparql [
+        sh:prefixes oss: ;
+        sh:message "{?term} does not reach the root of its branch, {?root}" ;
+        sh:select """SELECT $this ?term ?root WHERE {
+            $this os:role ?role ; os:term ?term ; os:branch/os:root ?root .
+            FILTER (?role IN ("seed", "branch"))
+            FILTER NOT EXISTS { ?term (rdfs:subClassOf|obo:BFO_0000050|os:otherRelation)* ?root }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes oss: ;
+        sh:message "{?term} is tagged parent but is not above the branch root, {?root}" ;
+        sh:select """SELECT $this ?term ?root WHERE {
+            $this os:role "parent" ; os:term ?term ; os:branch/os:root ?root .
+            FILTER NOT EXISTS { ?root rdfs:subClassOf+ ?term }
+            FILTER NOT EXISTS {
+                $this os:branch/os:member [ os:term ?child ; os:role "branch" ] .
+                ?child rdfs:subClassOf+ ?term
+            }
+        }"""
+    ] ;
+    sh:sparql [
+        sh:prefixes oss: ;
+        sh:message "{?term} is tagged seed, but no mention used as a seed links to it" ;
+        sh:select """SELECT $this ?term WHERE {
+            $this os:role "seed" ; os:term ?term .
+            FILTER EXISTS { ?any a os:Mention }
+            FILTER NOT EXISTS { ?mention os:linkedTerm ?term ; os:usedAsSeed true }
+        }"""
+    ] .

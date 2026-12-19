@@ -1,0 +1,103 @@
+format-version: 1.2
+data-version: releases/2026-12-01
+
+[Term]
+id: MONDO:0000001
+name: disease
+
+[Term]
+id: MONDO:0700096
+name: human disease
+is_a: MONDO:0000001 ! disease
+
+[Term]
+id: MONDO:0005583
+name: non-human animal disease
+is_a: MONDO:0000001 ! disease
+
+[Term]
+id: MONDO:1000001
+name: diabetes mellitus, cat
+synonym: "feline diabetes" EXACT []
+is_a: MONDO:0005583
+
+[Term]
+id: MONDO:7770006
+name: disease by body system or component
+is_a: MONDO:0700096 {source="test"} ! human disease
+
+[Term]
+id: MONDO:7770007
+name: disease by developmental or physiological process
+is_a: MONDO:0700096 ! human disease
+
+[Term]
+id: MONDO:0004995
+name: cardiovascular disorder
+is_a: MONDO:7770006
+
+[Term]
+id: MONDO:0005151
+name: endocrine system disorder
+is_a: MONDO:7770006
+
+[Term]
+id: MONDO:0005066
+name: metabolic disease
+is_a: MONDO:7770007
+
+[Term]
+id: MONDO:0005015
+name: diabetes mellitus
+is_a: MONDO:0005151
+is_a: MONDO:0005066
+
+[Term]
+id: MONDO:0005147
+name: type 1 diabetes mellitus
+is_a: MONDO:0005015
+
+[Term]
+id: MONDO:0005148
+name: type 2 diabetes mellitus
+alt_id: MONDO:9999999
+synonym: "type 2 diabetes" EXACT []
+synonym: "NIDDM" EXACT ABBREVIATION []
+is_a: MONDO:0005015
+
+[Term]
+id: MONDO:0005252
+name: heart failure
+is_a: MONDO:0004995
+
+[Term]
+id: MONDO:0005044
+name: hypertensive disorder
+synonym: "hypertension" EXACT []
+is_a: MONDO:0004995
+
+[Term]
+id: MONDO:0005068
+name: myocardial infarction
+synonym: "heart attack" EXACT []
+is_a: MONDO:0004995
+
+[Term]
+id: MONDO:0007254
+name: breast cancer
+is_a: MONDO:0700096
+
+[Term]
+id: MONDO:0012268
+name: AIDS
+is_a: MONDO:0700096
+
+[Term]
+id: MONDO:0000002
+name: obsolete old heart failure
+is_obsolete: true
+replaced_by: MONDO:0005252
+
+[Typedef]
+id: part_of
+name: part of

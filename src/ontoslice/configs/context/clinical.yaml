@@ -1,0 +1,47 @@
+# Rules for clinical notes. Contexts: affirmed (default), negated, hypothetical, planned, historical, other_person.
+triggers:
+  negated:
+    forward: ["no", "not", "denies", "denied", "denying", "without", "absence of", "absent", "negative for",
+              "no evidence of", "no signs of", "no sign of", "no history of", "no known history of", "no known",
+              "free of", "never had", "never", "nor", "ruled out for", "rules out", "lack of"]
+    backward: ["was ruled out", "were ruled out", "has been ruled out", "is ruled out", "ruled out", "not seen",
+               "not present", "is absent", "was absent", "were absent", "was negative", "were negative",
+               "is negative", "unlikely", "has resolved", "not appreciated"]
+  other_person:
+    forward: ["family history of", "family history significant for", "family history includes", "family hx of", "fh of",
+              "runs in the family"]
+    both: ["mother", "father", "brother", "sister", "son", "daughter", "aunt", "uncle", "cousin", "grandmother",
+           "grandfather", "grandparent", "grandparents", "parents", "sibling", "siblings", "brothers", "sisters"]
+  hypothetical:
+    forward: ["if", "return for", "return to the ed for", "call for", "should you develop", "should she develop",
+              "should he develop", "should they develop", "in case of", "watch for", "monitor for", "risk of",
+              "risk for", "rule out", "r/o", "to evaluate for", "concern for", "possible", "in the event of",
+              "warning signs of"]
+  planned:
+    forward: ["scheduled for", "plan for", "planned for", "plan to", "plans to", "will undergo", "will need",
+              "will start", "start", "will be switched to", "will be started on", "will have", "will get", "to be started on", "referral for", "referred for", "referral to",
+              "recommend", "recommended", "to undergo", "awaiting", "follow-up with"]
+    backward: ["is planned", "was scheduled", "is scheduled", "is recommended", "was recommended", "will be repeated",
+               "to be repeated", "will be performed", "will be scheduled", "planned"]
+  historical:
+    forward: ["history of", "hx of", "h/o", "past history of", "past medical history of", "status post", "s/p",
+              "previous", "previously", "prior", "known history of", "remote", "in the past"]
+    backward: ["in the past", "years ago", "year ago", "months ago", "in childhood", "as a child"]
+pseudo: ["no increase", "no change", "no further", "not only", "no longer needs", "without difficulty", "not certain",
+         "not certain if", "prior to", "gram negative", "no known drug allergies", "no acute distress"]
+terminators: ["but", "however", "although", "though", "except", "aside from", "apart from", "which", "who presents",
+              "presents with", "presented with", "presenting with", "complains of", "complained of", "reports",
+              "reported", "endorses", "now with", "admitted with", "admitted for", "was found to have", "has", ";"]
+sections:
+  other_person: ["family history", "family hx", "fh", "fhx", "family medical history"]
+  historical: ["past medical history", "pmh", "past history", "medical history", "past surgical history", "psh",
+               "surgical history", "prior procedures"]
+  planned: ["plan", "follow-up", "follow up", "followup", "discharge plan", "follow-up plan", "recommendations",
+            "pending studies"]
+  hypothetical: ["return precautions", "return instructions", "when to seek care", "warning signs"]
+  # Listed so that an inline header ("Allergies: ...") is recognised and ends the section before it.
+  affirmed: ["allergies", "assessment", "assessment and plan", "chief complaint", "diagnoses", "diagnosis",
+             "discharge diagnoses", "discharge diagnosis", "discharge medications", "hospital course",
+             "history of present illness", "hpi", "imaging", "impression", "labs", "laboratory data",
+             "laboratory results", "medications", "physical exam", "physical examination", "procedures",
+             "review of systems", "ros", "social history", "studies", "vital signs"]

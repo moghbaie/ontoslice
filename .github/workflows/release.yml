@@ -1,0 +1,25 @@
+# Publishes to PyPI when a tag such as v0.1.0 is pushed.
+# Needs a one-time setup on PyPI: a trusted publisher for this repository, workflow release.yml,
+# environment pypi (https://docs.pypi.org/trusted-publishers/).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Check that the tag matches the package version
+        run: test "v$(uv version --short)" = "$GITHUB_REF_NAME"
+      - run: uv sync --locked
+      - run: uv run pytest
+      - run: uv build
+      - run: uv publish

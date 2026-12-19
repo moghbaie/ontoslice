@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ontoslice"
+version = "0.1.0"
+description = "Read free text and return the parts of standard ontologies (OBO Foundry and others) that the text uses."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "moghbaie" }]
+keywords = ["ontology", "OBO Foundry", "entity linking", "biomedical NLP", "HPO", "MONDO", "SHACL"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pandas>=2.0",
+  "pydantic>=2.5",
+  "pyyaml>=6.0",
+  "rapidfuzz>=3.0",
+  "rdflib>=7.0",
+  "typer>=0.12",
+]
+
+[project.optional-dependencies]
+# torch 2.16 removed torch.jit.script, which transformers' DeBERTa (used by GLiNER) still calls.
+# protobuf is needed to load GLiNER's tokenizer, but gliner does not declare it.
+gliner = ["gliner>=0.2.13", "protobuf>=4", "torch<2.16"]
+embed = ["sentence-transformers>=3.0"]
+shacl = ["pyshacl>=0.26"]
+
+[project.scripts]
+ontoslice = "ontoslice.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/moghbaie/ontoslice"
+Issues = "https://github.com/moghbaie/ontoslice/issues"
+
+[dependency-groups]
+dev = ["mypy>=1.10", "pyshacl>=0.26", "pytest>=8", "ruff>=0.6", "pandas-stubs", "types-PyYAML"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ontoslice"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "evals", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not network'"
+markers = ["network: downloads real ontologies (run nightly)"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "B008"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["src"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["gliner.*", "sentence_transformers.*", "pyshacl.*", "numpy.*"]
+ignore_missing_imports = true
