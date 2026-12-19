@@ -7,10 +7,10 @@ Everything runs on your machine. Ontologies are downloaded; your text is not sen
 
 ## Install
 
-Needs Python 3.11 or later. Not on PyPI yet.
+Needs Python 3.11 or later.
 
 ```bash
-pip install "ontoslice @ git+https://github.com/moghbaie/ontoslice.git"
+pip install ontoslice
 ```
 
 ## Quick start
@@ -212,7 +212,7 @@ ontoslice explain results/ --term HP:0002094         # why is this term here?
 ontoslice validate results/ --shapes core,clinical   # check existing or edited output
 ```
 
-| Extra: `pip install "ontoslice[…] @ git+…"` | Adds |
+| Extra: `pip install "ontoslice[…]"` | Adds |
 |---|---|
 | `gliner` | a model that also finds wording the ontologies do not have; leave out the `mode` line above |
 | `embed` | matching by meaning with SapBERT (`linking: {embedding: true}`) |
@@ -220,7 +220,7 @@ ontoslice validate results/ --shapes core,clinical   # check existing or edited 
 
 `gliner` and `embed` install PyTorch, which on Linux also brings NVIDIA CUDA packages. An optional step lets a
 language model choose between candidate terms; it must run on your machine unless you set `allow_remote: true`.
-For everything a config can hold, see [`clinical.yaml`](src/ontoslice/configs/clinical.yaml).
+For everything a config can hold, see [`clinical.yaml`](https://github.com/moghbaie/ontoslice/blob/main/src/ontoslice/configs/clinical.yaml).
 
 ## Accuracy
 
@@ -229,8 +229,9 @@ linking it to the right term was 0.82 (95% interval 0.64–0.97), and 0.84 (0.71
 
 **Do not read these as real-world accuracy.** The notes were written and annotated by an AI model, not reviewed by a
 clinician, and errors found on them were used to improve the rules. Annotate your own texts in
-[`evals/gold`](evals/gold) and run `python evals/run_evals.py`. Known weak spots are lay wording ("belly pain") and
-phrases that name two things ("nausea and vomiting"). Other configs and categories have not been measured.
+[`evals/gold`](https://github.com/moghbaie/ontoslice/tree/main/evals/gold) and run `python evals/run_evals.py`.
+Known weak spots are lay wording ("belly pain") and phrases that name two things ("nausea and vomiting"). Other
+configs and categories have not been measured.
 
 Not a medical device, and not for clinical decisions.
 
@@ -242,5 +243,7 @@ uv run pytest               # offline
 uv run pytest -m network    # against the real ontologies
 uv run ruff check . && uv run mypy
 ```
+
+Developed with substantial assistance from Claude, an AI model.
 
 Apache-2.0. The ontologies have their own licences; see each one's page at the [OBO Foundry](https://obofoundry.org).

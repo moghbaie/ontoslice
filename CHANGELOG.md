@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-18)
 
 First version: text splitting, dictionary and GLiNER extraction, context rules, linking, ontology subsets
 with branches and optional parents, CSV/RDF/Markdown/ROBOT export, sideways links
