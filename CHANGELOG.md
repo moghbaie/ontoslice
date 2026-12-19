@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-12-18)
 
 - `prune="chains"` (`--prune chains`) leaves out the in-between terms of each branch. Off by default.
 - `triples.csv` has two new last columns, `inferred` and `via`, for the links that pruning makes.

@@ -8,7 +8,7 @@ from .result import Result
 from .subset.build import Branch
 from .validate.shacl import ValidationReport
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = [
     "Branch", "Config", "ConfigError", "DownloadError", "MissingExtraError", "OntosliceError",
     "Pipeline", "Result", "ValidationReport", "__version__", "ask", "categories", "load_config", "run",

@@ -36,7 +36,7 @@ config = load_config("clinical")
 config.extraction.mode = "dictionary"  # find terms by name; needs no model
 pipeline = Pipeline(config)  # load once, then run on as many texts as you like
 
-result = pipeline.run(text)
+result = pipeline.run(text, prune="chains")  # leave out in-between terms; drop `prune` to keep them
 
 # 1. The terms found in the text
 print(result.mentions[["text", "context", "term_id", "term_name"]].to_string(index=False))
@@ -179,8 +179,7 @@ Bookkeeping relations are skipped unless you name them. One of them, `excluded_s
 ### Shorter branches
 
 `prune="chains"` (`--prune chains`, or `prune: chains` in a config) leaves out the in-between terms of each branch,
-so *type 2 diabetes mellitus → diabetes mellitus → … → digestive system disorder* becomes one link. This needs a
-version later than 0.1.0.
+so *type 2 diabetes mellitus → diabetes mellitus → … → digestive system disorder* becomes one link:
 
 ```python
 pipeline.run(text, prune="chains")
